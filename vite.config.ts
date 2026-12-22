@@ -11,8 +11,14 @@ const early = (): Plugin => ({
   },
 });
 
+/** Chat apps only show the picture of a shared link if its address is complete, so it needs the site's domain. */
+const share = (domain = process.env.SITE_DOMAIN || process.env.RAILWAY_PUBLIC_DOMAIN): Plugin => ({
+  name: 'share-picture',
+  transformIndexHtml: (html) => (domain ? html.replace('content="/share.jpg"', `content="https://${domain}/share.jpg"`) : html),
+});
+
 export default defineConfig({
-  plugins: [early()],
+  plugins: [early(), share()],
   server: { port: 4311, strictPort: true, host: true, proxy: { '/ws': { target: `ws://localhost:${API}`, ws: true } } },
   build: {
     target: 'es2023', chunkSizeWarningLimit: 1200,

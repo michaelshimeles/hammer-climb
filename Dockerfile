@@ -5,6 +5,8 @@ RUN npm ci --no-audit --no-fund
 COPY index.html vite.config.ts tsconfig.json ./
 COPY public ./public
 COPY src ./src
+# Railway fills in the second by itself. Either gives shared links their picture.
+ARG SITE_DOMAIN RAILWAY_PUBLIC_DOMAIN
 RUN npx vite build
 
 FROM node:24-alpine
