@@ -6,7 +6,7 @@ You sit in a pot. You have a hammer. There is a mountain.
 
 A browser game in the style of Getting Over It with Bennett Foddy, with friends on the same mountain. The mouse is the only control and there are no checkpoints. The map, character, art, sound and narration are original. "Hammer Climb" is a working title, set in `src/shared/config.ts`.
 
-Play it at https://hammer-climb-production.up.railway.app.
+Play it at https://gameplane.dev. Open it and pick Hammer Climb, or go straight to https://gameplane.dev/play/hammer-climb/.
 
 ![Seven moments of a climb, from the garden to the bell](docs/climb.jpg)
 
@@ -79,18 +79,20 @@ It is one container with no database. Rooms live in memory, so run a single copy
 - `/healthz` answers when the server is up.
 - `SITE_DOMAIN` is a build argument, for example `--build-arg SITE_DOMAIN=example.com`. Shared links need it to show their picture.
 
-### Railway
+### Where it runs now
 
-To deploy what is in your folder:
+The game is part of Console, the launcher at https://gameplane.dev, along with the other games. Console keeps its own copy, so merging to `main` here does not change the live game. To update it, run this in the Console folder:
 
 ```sh
-npx @railway/cli link       # once, and pick hammer-climb
-npx @railway/cli up
+npm run sync -- hammer-climb    # copies the game from its worktree on this machine, builds it and checks that it starts
+npm run deploy                  # puts Console online again, which cuts off everyone who is playing
 ```
 
-`PROXY_HOPS` is 2 there, because Railway adds its own address after the visitor's. With 1, everyone behind the same Railway proxy shares one connection limit. Railway fills in the domain for shared links by itself.
+Console copies the worktree, not GitHub, so have the version you want checked out there first.
 
-The health check and region are in `.railway/railway.ts`, and a deploy does not read that file. After changing it, run `npm install --no-save railway`, then `npx @railway/cli config plan` and `npx @railway/cli config apply`.
+The game also has a Railway project of its own, `hammer-climb`, which has been off since December 22, 2026. Deploying this repo with `npx @railway/cli up` turns it back on. That makes a second site with separate rooms and a second bill.
+
+If you do want that, keep `PROXY_HOPS` at 2 there. Railway adds its own address after the visitor's, and with 1, everyone behind the same Railway proxy shares one connection limit. The health check and region are in `.railway/railway.ts`, which a deploy does not read. `npx @railway/cli config apply` does.
 
 ## Credits
 
