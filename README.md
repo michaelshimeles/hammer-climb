@@ -6,7 +6,11 @@ You sit in a pot. You have a hammer. There is a mountain.
 
 A browser game in the style of Getting Over It with Bennett Foddy, with friends on the same mountain. The mouse is the only control and there are no checkpoints. The map, character, art, sound and narration are original. "Hammer Climb" is a working title, set in `src/shared/config.ts`.
 
-## Play it
+Play it at https://hammer-climb-production.up.railway.app.
+
+![Seven moments of a climb, from the garden to the bell](docs/climb.jpg)
+
+## Run it yourself
 
 You need Node 24 or newer.
 
@@ -77,7 +81,7 @@ It is one container with no database. Rooms live in memory, so run a single copy
 
 ### Railway
 
-The live game is https://hammer-climb-production.up.railway.app. To deploy what is in your folder:
+To deploy what is in your folder:
 
 ```sh
 npx @railway/cli link       # once, and pick hammer-climb
