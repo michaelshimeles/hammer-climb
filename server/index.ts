@@ -1,4 +1,8 @@
-import { createServer } from 'node:http';
+import { startServer } from './app.ts';
 
-const port = Number(process.env.PORT ?? 4310);
-createServer((_, res) => res.end('placeholder')).listen(port, () => console.log(`listening on ${port}`));
+const app = await startServer({ port: Number(process.env.PORT ?? 4310), proxyHops: Number(process.env.PROXY_HOPS ?? 1) });
+console.log(`listening on ${app.port}`);
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => { void app.close().then(() => process.exit(0)); });
+}

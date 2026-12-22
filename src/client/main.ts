@@ -192,7 +192,7 @@ function hud(now: number): HudData {
     return { id: p.id, name: p.name, color: p.color, height: pose ? heightOf(pose.y) : 0, me: mine, online: p.online, finished: p.finished };
   });
   climbers.sort((a, b) => b.height - a.height);
-  return { height: heightOf(next.y), best: run.best, time: run.time, climbers, net: net.status, room: net.room };
+  return { height: heightOf(next.y), best: run.best, time: run.time, climbers, net: net.status, room: net.room, notice: net.notice };
 }
 
 /** When a test drives the clock, the frame loop stops ticking physics itself. */

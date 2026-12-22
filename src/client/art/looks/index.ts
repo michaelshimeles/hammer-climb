@@ -11,5 +11,15 @@ import { looks as l8 } from './08-falls.ts';
 import { looks as l9 } from './09-belltower.ts';
 
 const all: LookModule[] = [common, l1, l2, l3, l4, l5, l6, l7, l8, l9];
-export const PIECES: Record<string, PieceBuilder> = Object.assign({}, ...all.map((m) => m.pieces ?? {}));
-export const DECOR: Record<string, DecorBuilder> = Object.assign({}, ...all.map((m) => m.decor ?? {}));
+/** Every stretch shares one namespace, so say so when two stretches pick the same name. */
+function merge<T>(kind: 'pieces' | 'decor'): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const m of all) for (const [name, build] of Object.entries(m[kind] ?? {})) {
+    if (name in out) console.warn(`Two stretches define the ${kind} look "${name}"`);
+    out[name] = build as T;
+  }
+  return out;
+}
+
+export const PIECES = merge<PieceBuilder>('pieces');
+export const DECOR = merge<DecorBuilder>('decor');

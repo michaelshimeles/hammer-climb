@@ -4,12 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Hammer Climb</title>
+    <meta name="description" content="You are stuck in a pot. You have a hammer. There is a mountain. Climb it alone or with friends." />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="You are stuck in a pot. You have a hammer. There is a mountain. Climb it alone or with friends." />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#d9a588" />
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/src/client/ui/ui.css" />
   </head>
   <body>
-    <canvas id="game"></canvas>
+    <canvas id="game" role="img" aria-label="A gardener in a pot, climbing a mountain with a hammer"></canvas>
     <div id="ui"></div>
+    <div id="boot" data-screen="boot"><p>Stacking the mountain</p></div>
+    <noscript><p class="plain">This game needs JavaScript. Switch it on and load the page again.</p></noscript>
+    <script>
+      // If the game file itself never arrives, nothing else is there to say so.
+      addEventListener('error', function (e) {
+        var p = document.querySelector('#boot p');
+        if (p && e.target && e.target.tagName === 'SCRIPT') p.textContent = 'The game did not load. Check your connection and load the page again.';
+      }, true);
+    </script>
     <script type="module" src="/src/client/main.ts"></script>
   </body>
 </html>
