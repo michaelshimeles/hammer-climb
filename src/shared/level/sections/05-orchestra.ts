@@ -19,10 +19,10 @@ const onCello = (uv: [number, number][]) => uv.flatMap(([u, v]) => cello(u, v));
 const pieces: Piece[] = [
   // Grand piano on its side. Its legs stick out over the drop.
   poly('orchestra-piano', [2.98, 45.98, 4.14, 45.98, 4.68, 52.1, 3.53, 52.2], { look: 'op-piano', surface: 'wood', depth: 1.8, seed: 1 }),
-  poly('orchestra-leg1', [3.4, 48.02, 3.4, 48.42, 1.76, 48.2, 1.76, 47.95], { look: 'op-leg', surface: 'wood', depth: 0.34, seed: 2 }),
-  disc('orchestra-castor1', 1.7, 48.12, 0.17, { look: 'op-castor', surface: 'metal', depth: 0.24, sides: 10 }),
-  poly('orchestra-leg2', [3.6, 50.22, 3.6, 50.6, 2.02, 50.72, 2.02, 50.48], { look: 'op-leg', surface: 'wood', depth: 0.34, seed: 3 }),
-  disc('orchestra-castor2', 1.96, 50.64, 0.17, { look: 'op-castor', surface: 'metal', depth: 0.24, sides: 10 }),
+  poly('orchestra-leg1', [3.4, 48.02, 3.4, 48.42, 2.2, 48.26, 2.2, 48.0], { look: 'op-leg', surface: 'wood', depth: 0.34, seed: 2 }),
+  disc('orchestra-castor1', 2.14, 48.14, 0.17, { look: 'op-castor', surface: 'metal', depth: 0.24, sides: 10 }),
+  poly('orchestra-leg2', [3.6, 50.22, 3.6, 50.6, 2.42, 50.69, 2.42, 50.45], { look: 'op-leg', surface: 'wood', depth: 0.34, seed: 3 }),
+  disc('orchestra-castor2', 2.36, 50.6, 0.17, { look: 'op-castor', surface: 'metal', depth: 0.24, sides: 10 }),
   // The lid is propped open on the far side and the tuba sits in the V.
   poly('orchestra-lid', [4.08, 46.02, 4.26, 45.86, 7.98, 49.72, 7.83, 49.9], { look: 'op-lid', surface: 'wood', depth: 1.7 }),
   poly('orchestra-tuba', [
@@ -47,9 +47,12 @@ const pieces: Piece[] = [
   poly('orchestra-desk', [0.18, 56.9, 0.26, 56.93, 0.31, 57.16, 0.24, 57.18, 0.17, 57.04, -1.12, 57.56, -1.16, 57.46], { look: 'op-desk', surface: 'metal', depth: 0.9 }),
   poly('orchestra-stand', [-0.52, 53.9, -0.43, 53.9, -0.43, 57.22, -0.52, 57.26], { look: 'op-pole', surface: 'metal', depth: 0.09 }),
 
+  // Tips a pot that falls off the left side back onto the balcony, instead of onto the slide.
+  bar('orchestra-gangplank', -3.0, 53.35, 0.6, 51.0, 0.16, { depth: 1.4, seed: 15 }),
+
   // Organ loft. Pipes at the left end, the next rest on top.
   poly('orchestra-loft', [0.88, 59.1, 1.3, 58.98, 5.6, 59.2, 6.0, 59.42, 6.0, 60.0, 0.88, 60.0], { look: 'op-loft', surface: 'wood', depth: 1.8 }),
-  ...([[0.44, 0.86, 58.4, 59.42], [0.88, 1.36, 58.95, 60.22], [1.38, 1.98, 58.92, 60.98], [2.0, 2.46, 58.96, 60.62], [2.48, 2.84, 59, 60.3]] as const).map(([x0, x1, y0, y1], i) =>
+  ...([[0.44, 0.86, 58.4, 59.24], [0.88, 1.36, 58.95, 60.22], [1.38, 1.98, 58.92, 60.98], [2.0, 2.46, 58.96, 60.62], [2.48, 2.84, 59, 60.3]] as const).map(([x0, x1, y0, y1], i) =>
     poly(`orchestra-pipe${i + 1}`, [x0 + 0.1, y0, x1 - 0.1, y0, x1, y0 + 0.36, x1, y1, x0, y1 - 0.05, x0, y0 + 0.36], { look: 'op-pipe', surface: 'metal', depth: x1 - x0, seed: i })),
   poly('orchestra-metronome', [5.18, 59.95, 6.0, 59.95, 5.76, 61.05, 5.44, 61.05], { look: 'op-metronome', surface: 'wood', depth: 0.7 }),
 ];
@@ -66,15 +69,18 @@ export const section: Section = {
     decor('op-rank', -0.4, 60.0, { z: -3.0, seed: 3, opts: { n: 11, h: 5.2 } }),
     decor('op-rank', 5.2, 53.6, { z: -3.9, seed: 4, opts: { n: 9, h: 5.6 } }),
     decor('op-harp', 0.2, 50.0, { z: -3.4, rot: 0.16, seed: 5, scale: 1.25 }),
-    decor('op-case', 9.6, 47.2, { z: -2.6, rot: -0.24, seed: 6, scale: 1.2, opts: { tint: '#7a5c54' } }),
+    decor('op-case', 9.6, 47.2, { z: -3.7, rot: -0.24, seed: 6, scale: 1.2, opts: { tint: '#7a5c54' } }),
     decor('op-case', 11.2, 49.4, { z: -3.6, rot: 0.3, seed: 7, scale: 1.1, opts: { tint: '#5c6a70' } }),
-    decor('op-case', 7.0, 45.4, { z: -3.2, rot: 0.1, seed: 8, scale: 1.4, opts: { kind: 1, tint: '#6a5a4a' } }),
-    decor('op-case', 0.0, 47.6, { z: -3.4, rot: -0.12, seed: 9, scale: 1.3, opts: { kind: 1, tint: '#5a5058' } }),
+    decor('op-case', 7.0, 45.4, { z: -4.3, rot: 0.1, seed: 8, scale: 1.4, opts: { kind: 1, tint: '#6a5a4a' } }),
+    decor('op-case', 0.0, 47.6, { z: -4.3, rot: -0.12, seed: 9, scale: 1.3, opts: { kind: 1, tint: '#5a5058' } }),
     decor('op-horn', -0.9, 54.7, { z: -3.6, rot: 0.4 }),
     decor('op-horn', 10.2, 58.0, { z: -4.0, rot: -0.9, scale: 1.3 }),
     decor('op-horn', 2.5, 48.0, { z: -3.4, rot: 2.2 }),
     decor('op-cymbal', 2.75, 52.9, { z: -3.4, seed: 1, opts: { tilt: 0.42 } }),
     decor('op-cymbal', 10.2, 53.0, { z: -3.6, rot: -0.14, opts: { tilt: -0.3 } }),
+    // Slings the loose board hangs from.
+    decor('rope', -2.75, 53.2, { z: -0.35, opts: { dx: 0.35, dy: 6.2, sag: 0.02, radius: 0.028 } }),
+    decor('rope', 0.3, 51.2, { z: -0.35, opts: { dx: -0.5, dy: 7.6, sag: 0.02, radius: 0.028 } }),
     decor('op-pages', 1.8, 58.0, { z: -1.6, seed: 1, opts: { n: 6, spread: 2.4 } }),
     decor('op-pages', 6.6, 55.4, { z: -1.7, seed: 2, opts: { n: 6, spread: 2.6 } }),
     decor('op-pages', 0.4, 51.6, { z: -1.6, seed: 3, opts: { n: 5, spread: 2.2 } }),
@@ -91,10 +97,10 @@ export const section: Section = {
   ],
   route: [
     rest(A[0], A[1]),
-    at(1.2, 48.3, 0.6),
-    rest(2.25, 48.72, 0.5),
-    at(1.4, 50.8, 0.6),
-    rest(2.35, 51.1, 0.5),
+    at(1.6, 48.3, 0.6),
+    rest(2.4, 48.76, 0.5),
+    at(1.75, 50.8, 0.6),
+    rest(2.78, 51.07, 0.5),
     rest(4.0, 52.6, 0.5),
     at(5.0, 53.4, 0.7),
     rest(6.05, 51.75, 0.6),
@@ -107,8 +113,8 @@ export const section: Section = {
     at(3.5, 56.6, 0.8),
     rest(1.7, 56.68, 0.5),
     at(0.7, 57.4, 0.7),
-    rest(-0.12, 57.62, 0.5),
-    rest(0.46, 59.86, 0.45),
+    rest(-0.5, 57.74, 0.55),
+    rest(0.46, 59.68, 0.45),
     at(1.6, 61.4, 0.7),
     rest(B[0], B[1]),
   ],

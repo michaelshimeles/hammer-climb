@@ -1,4 +1,6 @@
-import type { SimState } from '../shared/types.ts';
+import { FEEL } from '../shared/config.ts';
+import { Sim } from '../shared/sim.ts';
+import type { Level, SimState } from '../shared/types.ts';
 
 /** Bump when the mountain changes so much that old positions would be inside rock. */
 export const SAVE_VERSION = 1;
@@ -14,6 +16,10 @@ export interface Save {
   biggestFall: number;
   finished: boolean;
   seenLines: string[];
+  /** Height the current fall is measured from, so a reload halfway down still counts the whole fall. */
+  perch: number;
+  /** The tab that played this climb last. Only that tab may write it. */
+  tab: string;
 }
 
 export interface Settings {
@@ -31,31 +37,81 @@ export interface Settings {
   wins: number;
 }
 
-const read = <T>(k: string): T | null => {
-  try { return JSON.parse(localStorage.getItem(k) ?? 'null') as T | null; } catch { return null; }
+const SAVE_KEY = 'hammer-climb.save', SETTINGS_KEY = 'hammer-climb.settings';
+
+const read = (k: string): Record<string, unknown> => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(k) ?? 'null');
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch { return {}; }
 };
+/** False if the browser would not keep it: storage blocked or full. */
 const write = (k: string, v: unknown) => {
-  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window or full disk */ }
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; }
 };
 
-const finite = (s: SimState) => [s.x, s.y, s.a, s.h, s.r, s.vx, s.vy, s.w, s.hw, s.rv, s.cx, s.cy].every(Number.isFinite);
+/** `v` if it is a number from `lo` to `hi`, otherwise `d`. Stored data can be damaged or edited. */
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : d);
+
+/** A physics state that can be played, or null. The limits are far wider than the mountain. */
+function cleanState(v: unknown): SimState | null {
+  const s = (v ?? {}) as Partial<Record<keyof SimState, unknown>>;
+  const x = num(s.x, -200, 200, NaN), y = num(s.y, -50, 300, NaN), a = num(s.a, -100, 100, NaN), h = num(s.h, -4, 4, NaN), r = num(s.r, 0, 3, NaN);
+  if (!Number.isFinite(x + y + a + h + r)) return null;
+  const speed = (k: 'vx' | 'vy' | 'w' | 'hw' | 'rv') => num(s[k], -500, 500, 0);
+  return { x, y, a, h, r, vx: speed('vx'), vy: speed('vy'), w: speed('w'), hw: speed('hw'), rv: speed('rv'), cx: num(s.cx, -3, 3, Math.cos(h) * r), cy: num(s.cy, -3, 3, Math.sin(h) * r), tick: num(s.tick, 0, 1e12, 0) };
+}
 
 export function loadSave(): Save | null {
-  const s = read<Save>('hammer-climb.save');
-  return s && s.v === SAVE_VERSION && s.state && finite(s.state) ? s : null;
+  const s = read(SAVE_KEY), state = cleanState(s.state);
+  if (s.v !== SAVE_VERSION || !state) return null;
+  const metres = (v: unknown) => num(v, 0, 1e7, 0);
+  return {
+    v: SAVE_VERSION, state, time: num(s.time, 0, 1e9, 0), best: num(s.best, 0, 300, 0), fallen: metres(s.fallen), biggestFall: num(s.biggestFall, 0, 300, 0),
+    finished: s.finished === true, seenLines: Array.isArray(s.seenLines) ? s.seenLines.filter((l) => typeof l === 'string') : [],
+    perch: num(s.perch, 0, 300, 0), tab: typeof s.tab === 'string' ? s.tab : '',
+  };
 }
-export const storeSave = (s: Save) => write('hammer-climb.save', s);
+export const storeSave = (s: Save) => write(SAVE_KEY, s);
 export function clearSave() {
-  try { localStorage.removeItem('hammer-climb.save'); } catch { /* nothing to clear */ }
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ }
 }
 
-export function loadSettings(): Settings {
-  const d: Settings = {
-    sensitivity: 1, master: 0.8, music: 0.6, voice: 1, sfx: 0.9, subtitles: true, quality: 'auto',
-    name: '', color: Math.floor(Math.random() * 8), key: crypto.randomUUID?.() ?? String(Math.random()).slice(2), wins: 0,
-  };
-  const s = { ...d, ...read<Partial<Settings>>('hammer-climb.settings') };
-  storeSettings(s);
-  return s;
+/**
+ * If the mountain has changed since the save and the pot would now sit inside something solid, moves it to the
+ * highest resting place that is not above it. Solids are hollow to the physics, so it could never get out.
+ */
+export function freeSpot(s: SimState, level: Level): SimState {
+  const solid = (x: number, y: number) => level.pieces.some(({ pts }) => {
+    let odd = false;
+    pts.forEach((a, i) => { const b = pts.at(i - 1)!; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd; });
+    return odd;
+  });
+  if (solid(s.x, s.y)) {
+    const below = level.route.filter((w) => w.rest && w.y <= s.y + 0.5).reduce((a, w) => (w.y > a[1] ? [w.x, w.y] as const : a), level.spawn);
+    return Sim.restState(below[0], below[1]);
+  }
+  const at = (r: number) => solid(s.x - Math.sin(s.a) * FEEL.shoulderY + Math.cos(s.h) * r, s.y + Math.cos(s.a) * FEEL.shoulderY + Math.sin(s.h) * r);
+  // Only the steel is caught: pull it back to the shoulder and leave the pot where it is.
+  return at(s.r) && !at(FEEL.reachMin) ? { ...s, r: FEEL.reachMin, rv: 0, cx: Math.cos(s.h) * FEEL.reachMin, cy: Math.sin(s.h) * FEEL.reachMin } : s;
 }
-export const storeSettings = (s: Settings) => write('hammer-climb.settings', s);
+
+const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export function loadSettings(): Settings {
+  const s = read(SETTINGS_KEY), level = (v: unknown, d: number) => num(v, 0, 1, d);
+  const out: Settings = {
+    sensitivity: num(s.sensitivity, 0.05, 10, 1), master: level(s.master, 0.8), music: level(s.music, 0.6), voice: level(s.voice, 1), sfx: level(s.sfx, 0.9),
+    subtitles: s.subtitles !== false, quality: s.quality === 'high' || s.quality === 'low' ? s.quality : 'auto',
+    name: typeof s.name === 'string' ? s.name.slice(0, 32) : '', color: Math.floor(num(s.color, 0, 31, Math.random() * 8)),
+    // The server refuses anything else.
+    key: typeof s.key === 'string' && /^[\x21-\x7e]{8,100}$/.test(s.key) ? s.key : newKey(), wins: Math.floor(num(s.wins, 0, 1e6, 0)),
+  };
+  write(SETTINGS_KEY, out);
+  return out;
+}
+export function storeSettings(s: Settings) {
+  // Another tab may have reached the top since this one read the count.
+  s.wins = Math.max(s.wins, Math.floor(num(read(SETTINGS_KEY).wins, 0, 1e6, 0)));
+  write(SETTINGS_KEY, s);
+}

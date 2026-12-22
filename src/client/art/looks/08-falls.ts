@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule } from '../kit.ts';
+import { lift } from './planes.ts';
 
 const num = (o: Record<string, unknown> | undefined, k: string, d: number) => (typeof o?.[k] === 'number' ? (o[k] as number) : d);
 const group = (...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); return g; };
@@ -31,7 +32,7 @@ export const looks: LookModule = {
       const body = k.extrude(p.pts, 'wood', { depth: p.depth ?? 0.9, bevel: 0.02, tint: '#ffd9a4' });
       return body;
     },
-    icicle: (p, k) => k.extrude(p.pts, 'ice', { depth: p.depth ?? 0.4, bevel: 0.08, crag: 0.25, seed: p.seed }),
+    icicle: (p, k) => lift(k.extrude(p.pts, 'ice', { depth: p.depth ?? 0.4, bevel: 0.08, crag: 0.25, seed: p.seed, tint: '#eef8ff' }), 1.7),
     frozenbranch: (p, k) => k.extrude(p.pts, 'bark', { depth: p.depth ?? 0.2, bevel: 0.05, crag: 0.2, seed: p.seed, tint: '#d8c4ac', cover: 'snow', coverAmount: 0.45 }),
     frozentrunk(p, k) {
       const rad = 0.2, body = k.extrude(p.pts, 'bark', { depth: 0.62, bevel: 0.14, crag: 0.35, seed: p.seed, tint: '#dcc6ae', cover: 'snow', coverAmount: 0.35 });
@@ -50,7 +51,7 @@ export const looks: LookModule = {
         const y = (r() - 0.5) * 0.7, z = (r() - 0.5) * 0.7, fat = 0.36 + r() * 0.3;
         g.add(put(column(k, r, h * e * (0.62 + r() * 0.42), fat, `#${c.getHexString()}`), x, y, z));
         // A drift over each cut top.
-        g.add(put(k.boulder(fat * (0.95 + r() * 0.2), fat * (0.5 + r() * 0.35), fat * 0.95, 'snow', { seed: Math.floor(r() * 999), tint: '#8d9ab4' }), x, y - 0.04, z, (r() - 0.5) * 0.5));
+        g.add(put(k.boulder(fat * (0.95 + r() * 0.2), fat * (0.5 + r() * 0.35), fat * 0.95, 'snow', { seed: Math.floor(r() * 999), tint: '#6f7e9c' }), x, y - 0.04, z, (r() - 0.5) * 0.5));
       }
       return g;
     },

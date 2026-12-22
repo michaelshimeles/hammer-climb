@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Piece } from '../../shared/types.ts';
+import { kindOf, meshOf, paintOf, type Batch, type Paint, type Spark, type SurfaceKind } from './batch.ts';
 import type { CoverInfo, GlowInfo, MaterialName } from './kit.ts';
 import { noise2 } from './solid.ts';
-import { kindOf, type SurfaceKind } from './surfaces.ts';
 import { LAYERS, TILE } from './textures.ts';
 
 const CELL = 0.12;
@@ -97,7 +97,7 @@ const ROOF = [0.7, 1.3, 2.1, 3.2, 4.6];
 const PROBES: number[] = [];
 for (let i = 0; i < 8; i++) for (const r of [0.18, 0.5]) { const a = (i / 8) * Math.PI * 2 + 0.2; PROBES.push(Math.cos(a), Math.sin(a), 0.95 - r * 0.8, (Math.cos(a) * r) / CELL, (Math.sin(a) * r) / CELL); }
 
-interface Part { kind: SurfaceKind | 'other'; material?: THREE.Material; geometry: THREE.BufferGeometry; cast: boolean; x: number; y: number }
+interface Part { kind: SurfaceKind | 'other'; paint?: Paint | THREE.Material; geometry: THREE.BufferGeometry; cast: boolean; x: number; y: number }
 
 const STONY = new Set<MaterialName>(['sandstone', 'granite', 'slate', 'brick', 'plaster', 'soil', 'darkwood', 'wood', 'bark', 'iron', 'rust', 'paint', 'cloth']);
 const layerOf = (m: MaterialName) => LAYERS.indexOf(m);
@@ -167,26 +167,60 @@ function flip(g: THREE.BufferGeometry) {
   g.setIndex(new THREE.BufferAttribute(idx, 1));
 }
 
-function join(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const first = list[0]!, out = new THREE.BufferGeometry();
-  let verts = 0, idx = 0;
-  for (const g of list) { const c = g.getAttribute('position').count; verts += c; idx += g.index ? g.index.count : c; }
-  for (const name of Object.keys(first.attributes)) {
-    const a = first.getAttribute(name) as THREE.BufferAttribute, data = new (a.array.constructor as Float32ArrayConstructor)(verts * a.itemSize);
-    let at = 0;
-    for (const g of list) { const b = g.getAttribute(name) as THREE.BufferAttribute; data.set(b.array as Float32Array, at); at += b.array.length; }
-    out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize, a.normalized));
-  }
-  const index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
-  let at = 0, base = 0;
+/**
+ * Joins geometries and puts the triangles in drawing order. The camera only ever looks along -z, so with the nearest
+ * first the GPU can skip shading whatever they hide. Glass goes the other way round, or the panes would blend wrongly.
+ */
+function join(list: THREE.BufferGeometry[], farFirst: boolean): Pick<Batch, 'arrays' | 'index'> {
+  let verts = 0, tris = 0, lo = Infinity, hi = -Infinity;
+  for (const g of list) { const c = g.getAttribute('position').count; verts += c; tris += (g.index ? g.index.count : c) / 3; }
+  const corner = new Uint32Array(tris * 3), depth = new Float32Array(tris), indexed = list.some((g) => g.index);
+  let t = 0, base = 0;
   for (const g of list) {
-    const c = g.getAttribute('position').count;
-    if (g.index) for (let i = 0; i < g.index.count; i++) index[at++] = g.index.getX(i) + base; else for (let i = 0; i < c; i++) index[at++] = i + base;
-    base += c;
+    const p = g.getAttribute('position').array, idx = g.index?.array, n = (idx ? idx.length : p.length / 3) / 3;
+    for (let i = 0; i < n; i++, t++) {
+      const a = idx ? idx[i * 3]! : i * 3, b = idx ? idx[i * 3 + 1]! : i * 3 + 1, c = idx ? idx[i * 3 + 2]! : i * 3 + 2, z = p[a * 3 + 2]! + p[b * 3 + 2]! + p[c * 3 + 2]!;
+      corner[t * 3] = a + base; corner[t * 3 + 1] = b + base; corner[t * 3 + 2] = c + base;
+      depth[t] = farFirst ? -z : z;
+      if (depth[t]! < lo) lo = depth[t]!;
+      if (depth[t]! > hi) hi = depth[t]!;
+    }
+    base += p.length / 3;
   }
-  out.setIndex(new THREE.BufferAttribute(index, 1));
-  out.computeBoundingSphere();
-  return out;
+  // Counting sort. Ties keep their order.
+  const SLOTS = 4096, start = new Uint32Array(SLOTS + 1), slot = new Uint16Array(tris), order = new Uint32Array(tris), k = (SLOTS - 1) / (hi - lo || 1);
+  for (let i = 0; i < tris; i++) { const q = (slot[i] = ((hi - depth[i]!) * k) | 0); start[q + 1]!++; }
+  for (let i = 0; i < SLOTS; i++) start[i + 1]! += start[i]!;
+  for (let i = 0; i < tris; i++) order[start[slot[i]!]!++] = i;
+  // Vertices follow in the order they are used, which is also kind to the vertex cache.
+  const from = new Uint32Array(verts), index = !indexed ? null : verts > 65535 ? new Uint32Array(tris * 3) : new Uint16Array(tris * 3), moved = indexed ? new Int32Array(verts).fill(-1) : null;
+  let used = 0;
+  for (let i = 0; i < tris; i++) for (let j = 0; j < 3; j++) {
+    const v = corner[order[i]! * 3 + j]!;
+    if (!moved) { from[used++] = v; continue; }
+    if (moved[v]! < 0) { moved[v] = used; from[used++] = v; }
+    index![i * 3 + j] = moved[v]!;
+  }
+  const arrays: Batch['arrays'] = {};
+  for (const [name, first] of Object.entries(list[0]!.attributes) as [string, THREE.BufferAttribute][]) {
+    const size = first.itemSize, Kind = first.array.constructor as Float32ArrayConstructor, all = new Kind(verts * size), data = new Kind(used * size);
+    let at = 0;
+    for (const g of list) { const a = g.getAttribute(name).array as Float32Array; all.set(a, at); at += a.length; }
+    if (size === 4) for (let i = 0; i < used; i++) { const v = from[i]! * 4; data[i * 4] = all[v]!; data[i * 4 + 1] = all[v + 1]!; data[i * 4 + 2] = all[v + 2]!; data[i * 4 + 3] = all[v + 3]!; }
+    else if (size === 3) for (let i = 0; i < used; i++) { const v = from[i]! * 3; data[i * 3] = all[v]!; data[i * 3 + 1] = all[v + 1]!; data[i * 3 + 2] = all[v + 2]!; }
+    else for (let i = 0; i < used; i++) { const v = from[i]! * 2; data[i * 2] = all[v]!; data[i * 2 + 1] = all[v + 1]!; }
+    arrays[name] = { data, size, normalized: first.normalized };
+  }
+  return { arrays, index };
+}
+
+/** Centre and radius of a ball round every point. */
+function ballRound(p: ArrayLike<number>): Pick<Batch, 'center' | 'radius'> {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, r = 0;
+  for (let i = 0; i < p.length; i += 3) { const x = p[i]!, y = p[i + 1]!, z = p[i + 2]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+  for (let i = 0; i < p.length; i += 3) r = Math.max(r, (p[i]! - cx) ** 2 + (p[i + 1]! - cy) ** 2 + (p[i + 2]! - cz) ** 2);
+  return { center: [cx, cy, cz], radius: Math.sqrt(r) };
 }
 
 export interface Glow extends GlowInfo { at: THREE.Vector3; halo?: THREE.Sprite; phase: number }
@@ -206,19 +240,33 @@ function moversIn(o: THREE.Object3D): Set<THREE.Object3D> {
   return out;
 }
 
+/**
+ * Which share of the work a baker does. 'still' is all that can be sent between threads as plain data, 'rest' is
+ * exactly what 'still' leaves out: moving things, and anything with a material or type that cannot be sent.
+ */
+export type Share = 'all' | 'still' | 'rest';
+
 /** Collects everything the builders return, then merges it into a few batches per patch of mountain. */
 export class Baker {
+  /** Things drawn as they are: moving parts and whatever cannot be merged. */
   readonly group = new THREE.Group();
+  /** Glows that sit on moving things. */
   readonly glows: Glow[] = [];
   readonly moving: Moving[] = [];
-  private readonly parts: Part[] = [];
-  private readonly merged = new Map<string, THREE.Material>();
+  /** Glows on still things, since the last time these were taken. */
+  sparks: Spark[] = [];
+  /** Set when something was left for the 'rest' share. */
+  left = false;
+  private parts: Part[] = [];
+  private readonly paints = new Map<string, Paint | THREE.Material>();
   private readonly solids: Solids;
-  private readonly surfaces: Record<SurfaceKind, THREE.Material>;
+  private readonly surfaces: Record<SurfaceKind, THREE.Material> | null;
+  private readonly share: Share;
 
-  constructor(solids: Solids, surfaces: Record<SurfaceKind, THREE.Material>) {
+  constructor(solids: Solids, surfaces: Record<SurfaceKind, THREE.Material> | null, share: Share = 'all') {
     this.solids = solids;
     this.surfaces = surfaces;
+    this.share = share;
   }
 
   /** `self` is the solid's index + 1, or 0 for scenery. `near` false skips contact shading and shadows. */
@@ -228,49 +276,46 @@ export class Baker {
   }
 
   private walk(o: THREE.Object3D, self: number, near: boolean) {
-    if (o.userData.tick) return this.animated(o, self, near);
-    this.light(o);
-    if ((o as THREE.Mesh).isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.SkinnedMesh).isSkinnedMesh) this.mesh(o as THREE.Mesh, self, near);
-    else if ((o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || ((o as THREE.Sprite).isSprite && !o.userData.halo)) this.loose(o);
+    if (o.userData.tick) { if (this.share === 'still') this.left = true; else this.animated(o, self, near); return; }
+    if (this.share !== 'rest') this.spark(o);
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(m.material)) this.mesh(m, self, near);
+    else if (m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || ((o as THREE.Sprite).isSprite && !o.userData.halo)) this.loose(o);
+    // Animated children move out as they are found, so walk a copy.
     for (const c of [...o.children]) this.walk(c, self, near);
   }
 
   /** Things that cannot be merged are drawn as they are. */
   private loose(o: THREE.Object3D) {
+    if (this.share === 'still') { this.left = true; return; }
     const c = o.clone(false);
     c.matrixAutoUpdate = false;
     c.matrix.copy(o.matrixWorld);
     this.group.add(c);
   }
 
-  private light(o: THREE.Object3D, still = true) {
+  private spark(o: THREE.Object3D) {
     const glow = o.userData.glow as GlowInfo | undefined;
     if (!glow) return;
-    const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), halo = o.children.find((c) => c.userData.halo) as THREE.Sprite | undefined;
-    if (halo && still) {
-      halo.scale.setScalar(halo.scale.x * o.matrixWorld.getMaxScaleOnAxis());
-      halo.position.copy(at);
-      halo.position.z += 0.12;
-      this.group.add(halo);
-    }
-    this.glows.push({ ...glow, at, halo, phase: at.x * 3.7 + at.y * 1.3 });
+    const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), halo = o.children.find((c) => c.userData.halo);
+    this.sparks.push({ color: [glow.color.r, glow.color.g, glow.color.b], power: glow.power, reach: glow.reach, flicker: glow.flicker, at: [at.x, at.y, at.z], halo: halo ? halo.scale.x * o.matrixWorld.getMaxScaleOnAxis() : 0 });
   }
 
   private mesh(m: THREE.Mesh, self: number, near: boolean) {
     if (!m.visible) return;
-    const mat = m.material as THREE.Material, at = new THREE.Vector3();
+    const mat = m.material as THREE.Material, at = new THREE.Vector3(), kit = mat.name.startsWith('kit:'), paint = kit ? null : paintOf(mat);
+    if (this.share === 'still' && !kit && !paint) { this.left = true; return; }
+    if (this.share === 'rest' && (kit || paint)) return;
     m.geometry.computeBoundingSphere();
     at.copy(m.geometry.boundingSphere!.center).applyMatrix4(m.matrixWorld);
-    if (!Array.isArray(m.material) && mat.name.startsWith('kit:')) {
+    if (kit) {
       const g = pack(m, m.matrixWorld, m.matrixWorld, this.solids, self, near), name = mat.name.slice(4) as MaterialName;
       this.parts.push({ kind: kindOf(name), geometry: g, cast: near && m.castShadow && at.z > -3.5, x: at.x, y: at.y });
       return;
     }
-    if (Array.isArray(m.material)) return this.loose(m);
     // Someone's own material. Equal ones share a batch.
-    const s = mat as THREE.MeshStandardMaterial;
-    const key = [mat.type, s.color?.getHex(), s.emissive?.getHex(), s.emissiveIntensity, s.roughness, s.metalness, mat.opacity, mat.transparent, mat.side, s.map?.uuid, s.flatShading, mat.blending, mat.vertexColors, mat.type === 'ShaderMaterial' ? mat.uuid : ''].join();
-    if (!this.merged.has(key)) this.merged.set(key, mat);
+    const key = paint ? JSON.stringify(paint) : mat.uuid;
+    if (!this.paints.has(key)) this.paints.set(key, paint ?? mat);
     const g = new THREE.BufferGeometry(), src = m.geometry;
     if (!src.getAttribute('normal')) src.computeVertexNormals();
     for (const a of ['position', 'normal', 'uv', ...(mat.vertexColors ? ['color'] : [])]) {
@@ -281,14 +326,15 @@ export class Baker {
     if (src.index) g.setIndex(src.index);
     g.applyMatrix4(m.matrixWorld);
     if (m.matrixWorld.determinant() < 0) flip(g);
-    this.parts.push({ kind: 'other', material: this.merged.get(key), geometry: g, cast: near && m.castShadow && !mat.transparent, x: at.x, y: at.y });
+    this.parts.push({ kind: 'other', paint: this.paints.get(key), geometry: g, cast: near && m.castShadow && !mat.transparent, x: at.x, y: at.y });
   }
 
   private animated(o: THREE.Object3D, self: number, near: boolean) {
-    const box = new THREE.Box3().setFromObject(o), sphere = box.getBoundingSphere(new THREE.Sphere());
+    const surfaces = this.surfaces!, box = new THREE.Box3().setFromObject(o), sphere = box.getBoundingSphere(new THREE.Sphere());
     const movers = moversIn(o), piles = new Map<THREE.Object3D, Map<SurfaceKind, THREE.BufferGeometry[]>>(), gone: THREE.Object3D[] = [];
     o.traverse((c) => {
-      this.light(c, false);
+      const glow = c.userData.glow as GlowInfo | undefined;
+      if (glow) { const at = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); this.glows.push({ ...glow, at, halo: c.children.find((k) => k.userData.halo) as THREE.Sprite | undefined, phase: at.x * 3.7 + at.y * 1.3 }); }
       const m = c as THREE.Mesh;
       if (!m.isMesh || Array.isArray(m.material) || !(m.material as THREE.Material).name.startsWith('kit:')) return;
       // Join it to the nearest ancestor that really moves.
@@ -300,15 +346,16 @@ export class Baker {
       const list = pile.get(kind) ?? [];
       list.push(pack(m, local, m.matrixWorld, this.solids, self, near));
       pile.set(kind, list);
-      // A moving mesh, or one with things attached, stays as an empty holder.
-      if (m.children.length || m === hub) { m.geometry = EMPTY; m.layers.disableAll(); } else gone.push(m);
+      // A moving mesh, or one with things attached, stays as an empty holder. It borrows a material that exists anyway.
+      if (m.children.length || m === hub) { m.geometry = EMPTY; m.material = surfaces.solid; m.layers.disableAll(); } else gone.push(m);
     });
     for (const g of gone) g.removeFromParent();
     for (const [hub, pile] of piles) for (const [kind, list] of pile) {
-      const m = new THREE.Mesh(join(list), this.surfaces[kind]);
+      const j = join(list, kind === 'glass'), m = meshOf({ kind, cast: false, ...j, ...ballRound(j.arrays.position!.data) }, surfaces);
+      m.matrixAutoUpdate = true;
       // Fluttering scraps are too small to miss their shadows, and each would cost a draw.
       m.castShadow = near && kind !== 'glass' && sphere.radius > 0.3;
-      m.receiveShadow = kind !== 'glass';
+      m.renderOrder = 0;
       hub.add(m);
     }
     const holder = new THREE.Group();
@@ -319,24 +366,21 @@ export class Baker {
     this.moving.push({ object: o, tick: o.userData.tick as Moving['tick'], at: sphere.center, radius: Number.isFinite(sphere.radius) ? sphere.radius : 2 });
   }
 
-  /** Merges what has been added so far. */
-  finish(cellX = 9, cellY = 7) {
-    const bins = new Map<string, Part[]>();
+  /** Merges what has been added so far. Parts at heights that are not `ready` wait for a later call. */
+  finish(cellX = 9, cellY = 7, ready: (y: number) => boolean = () => true): Batch[] {
+    const bins = new Map<string, Part[]>(), wait: Part[] = [], ids = new Map<unknown, number>();
     for (const p of this.parts) {
-      const mat = p.material ? p.material.uuid : p.kind, key = `${mat}|${Math.floor(p.x / cellX)}|${Math.floor(p.y / cellY)}|${p.cast}`;
+      if (!ready(p.y)) { wait.push(p); continue; }
+      if (p.paint && !ids.has(p.paint)) ids.set(p.paint, ids.size);
+      const key = `${p.paint ? ids.get(p.paint) : p.kind}|${Math.floor(p.x / cellX)}|${Math.floor(p.y / cellY)}|${p.cast}`;
       let b = bins.get(key);
       if (!b) bins.set(key, (b = []));
       b.push(p);
     }
-    for (const list of bins.values()) {
-      const p = list[0]!, m = new THREE.Mesh(join(list.map((q) => q.geometry)), p.material ?? this.surfaces[p.kind as SurfaceKind]);
-      m.castShadow = p.cast;
-      m.receiveShadow = p.kind !== 'glass';
-      m.matrixAutoUpdate = false;
-      m.userData.surface = p.kind;
-      if (p.kind === 'glass') m.renderOrder = 5;
-      this.group.add(m);
-    }
-    this.parts.length = 0;
+    this.parts = wait;
+    return [...bins.values()].map((list) => {
+      const { kind, paint, cast } = list[0]!, j = join(list.map((q) => q.geometry), kind === 'glass' || !!(paint as Paint | undefined)?.transparent);
+      return { kind, paint, cast, ...j, ...ballRound(j.arrays.position!.data) };
+    });
   }
 }

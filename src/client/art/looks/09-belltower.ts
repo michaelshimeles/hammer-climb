@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Piece, Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule, MaterialName } from '../kit.ts';
+import { leaves } from './01-allotment.ts';
 
 const TAU = Math.PI * 2;
 const num = (o: Record<string, unknown> | undefined, k: string, d: number) => (typeof o?.[k] === 'number' ? (o[k] as number) : d);
@@ -218,13 +219,20 @@ export const looks: LookModule = {
     },
     /** Blossom tree rooted in the stones. Origin is the foot. */
     blossom(d, k) {
-      const r = k.rand((d.seed ?? 1) + 31), g = new THREE.Group(), h = num(d.opts, 'height', 2.6);
+      const r = k.rand((d.seed ?? 1) + 31), g = new THREE.Group(), h = num(d.opts, 'height', 2.6), petals: number[][] = [];
       g.add(k.tube([[0, -0.1, 0], [0.12, h * 0.25, 0], [-0.05, h * 0.5, 0.05], [0.16, h * 0.78, 0]], 0.085, 'bark', '#c8b0a4'));
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * TAU + r(), y = h * (0.45 + 0.4 * r()), len = 0.55 + r() * 0.65, x = Math.cos(a) * len, z = Math.sin(a) * len * 0.55, up = 0.2 + r() * 0.5;
         g.add(k.tube([[0.03, y * 0.9, 0], [x * 0.5, y + up * 0.4, z * 0.5], [x, y + up, z]], 0.03, 'bark', '#c8b0a4'));
-        for (let j = 0; j < 4; j++) g.add(put(k.boulder(0.17 + r() * 0.13, 0.13 + r() * 0.09, 0.16, 'cloth', { seed: i * 7 + j, tint: ['#ffc4c8', '#ffd8d4', '#ffb0b8', '#ffe8dc'][j % 4] }), x + (r() - 0.5) * 0.5, y + up + (r() - 0.3) * 0.32, z + (r() - 0.5) * 0.35));
+        for (let j = 0; j < 4; j++) {
+          // A loose ball of petals round a darker heart.
+          const cx = x + (r() - 0.5) * 0.5, cy = y + up + (r() - 0.3) * 0.32, cz = z + (r() - 0.5) * 0.35, w = 0.2 + r() * 0.1;
+          g.add(put(k.boulder(w * 0.7, w * 0.55, w * 0.6, 'cloth', { seed: i * 7 + j, tint: '#e88a9c' }), cx, cy, cz));
+          for (let q = 0; q < 34; q++) { const t = r() * TAU, e = Math.sqrt(r()); petals.push([cx + Math.cos(t) * w * e, cy + Math.sin(t) * w * 0.8 * e, cz + w * 0.7 * Math.sqrt(1 - e * e) + 0.02, t + (r() - 0.5) * 1.6, 0.08 + r() * 0.05, 0.075, 0.03]); }
+        }
       }
+      for (let i = 0; i < 26; i++) petals.push([(r() - 0.5) * 2, 0.02, (r() - 0.5) * 0.7 + 0.2, r() * TAU, 0.07, 0.05, 0.02]);
+      g.add(leaves(k, petals, '#ffb4c6', '#fff2ee', 'cloth'));
       return g;
     },
     /** Rays that fan out behind the bell. Origin is their centre. */

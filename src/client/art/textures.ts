@@ -89,29 +89,42 @@ export function fractal(N: number, px: number, py: number, octaves: number, seed
 function cells(N: number, cx: number, cy: number, seed: number): { near: Field; edge: Field; id: Field } {
   const r = random(seed), px = new Float32Array(cx * cy), py = new Float32Array(cx * cy), pid = new Float32Array(cx * cy);
   for (let i = 0; i < px.length; i++) { px[i] = 0.1 + r() * 0.8; py[i] = 0.1 + r() * 0.8; pid[i] = r(); }
-  const near = new Float32Array(N * N), edge = new Float32Array(N * N), id = new Float32Array(N * N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const fx = (x / N) * cx, fy = (y / N) * cy, ix = Math.floor(fx), iy = Math.floor(fy);
-    let a = 9, b = 9, k = 0;
-    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
-      const c = ((iy + v + cy) % cy) * cx + ((ix + u + cx) % cx), dx = ix + u + px[c]! - fx, dy = iy + v + py[c]! - fy, d = dx * dx + dy * dy;
-      if (d < a) { b = a; a = d; k = c; } else if (d < b) b = d;
+  const near = new Float32Array(N * N), edge = new Float32Array(N * N), id = new Float32Array(N * N), row = new Int32Array(3), col = new Int32Array(3);
+  for (let y = 0; y < N; y++) {
+    const fy = (y / N) * cy, iy = Math.floor(fy);
+    for (let v = 0; v < 3; v++) row[v] = ((iy + v - 1 + cy) % cy) * cx;
+    for (let x = 0, last = -1; x < N; x++) {
+      const fx = (x / N) * cx, ix = Math.floor(fx);
+      if (ix !== last) { last = ix; for (let u = 0; u < 3; u++) col[u] = (ix + u - 1 + cx) % cx; }
+      let a = 9, b = 9, k = 0;
+      for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) {
+        const c = row[v]! + col[u]!, dx = ix + u - 1 + px[c]! - fx, dy = iy + v - 1 + py[c]! - fy, d = dx * dx + dy * dy;
+        if (d < a) { b = a; a = d; k = c; } else if (d < b) b = d;
+      }
+      const i = y * N + x;
+      near[i] = Math.sqrt(a); edge[i] = Math.sqrt(b) - Math.sqrt(a); id[i] = pid[k]!;
     }
-    const i = y * N + x;
-    near[i] = Math.sqrt(a); edge[i] = Math.sqrt(b) - Math.sqrt(a); id[i] = pid[k]!;
   }
   return { near, edge, id };
 }
 
-export interface TextureSet { size: number; layers: number; /** Colour, with roughness in alpha. */ color: Uint8Array; /** Normal x and y, height, and nothing in alpha. */ normal: Uint8Array }
+export interface TextureSet { size: number; /** Which layers these are, in order. */ layers: number[]; /** Colour, with roughness in alpha. */ color: Uint8Array; /** Normal x and y, height, and nothing in alpha. */ normal: Uint8Array }
 
-/** Paints every material. Runs once at load, in about half a second. */
-export function paintTextures(N: number): TextureSet {
-  const M = N - 1, L = LAYERS.length;
+/** Two halves that take about as long and share little of the noise they are made from. */
+export const HALVES: number[][] = [[], []];
+for (const [i, m] of LAYERS.entries()) HALVES[['wood', 'darkwood', 'bark', 'plaster', 'paint', 'glass', 'ice', 'moss', 'soil', 'gold', 'leaf'].includes(m) ? 0 : 1]!.push(i);
+
+/** Paints the materials asked for. Runs in a worker at load. */
+export function paintTextures(N: number, layers: number[] = LAYERS.map((_, i) => i)): TextureSet {
+  const M = N - 1, L = layers.length;
   const color = new Uint8Array(N * N * 4 * L), normal = new Uint8Array(N * N * 4 * L);
   const A = fractal(N, 4, 4, 6, 1), B = fractal(N, 6, 6, 6, 2), C = fractal(N, 3, 3, 4, 3), fine = fractal(N, 64, 64, 3, 4, 0.7), mid = fractal(N, 20, 20, 4, 5);
-  const grain = fractal(N, 64, 3, 3, 6, 0.6), broad = fractal(N, 10, 2, 4, 7), layer = fractal(N, 2, 26, 4, 8, 0.55), scratch = fractal(N, 2, 128, 2, 9);
-  const small = cells(N, 56, 56, 10), pebble = cells(N, 18, 18, 11), big = cells(N, 5, 5, 12), barkCell = cells(N, 12, 5, 13), chip = cells(N, 9, 9, 14);
+  /** The rest is only made if one of these layers wants it. */
+  const wants = (...m: MaterialName[]) => layers.some((l) => m.includes(LAYERS[l]!)), none = new Float32Array(0), nothing = { near: none, edge: none, id: none };
+  const grain = wants('wood', 'darkwood', 'bark', 'soil') ? fractal(N, 64, 3, 3, 6, 0.6) : none, broad = wants('wood', 'darkwood', 'plaster', 'paint', 'glass', 'ice') ? fractal(N, 10, 2, 4, 7) : none;
+  const layer = wants('sandstone', 'slate') ? fractal(N, 2, 26, 4, 8, 0.55) : none, scratch = wants('sandstone', 'slate', 'iron', 'brass') ? fractal(N, 2, 128, 2, 9) : none;
+  const small = wants('granite', 'snow', 'ceramic') ? cells(N, 56, 56, 10) : nothing, pebble = wants('moss', 'soil', 'gold') ? cells(N, 18, 18, 11) : nothing, big = wants('plaster', 'iron', 'brass', 'ice') ? cells(N, 5, 5, 12) : nothing;
+  const barkCell = wants('bark') ? cells(N, 12, 5, 13) : nothing, chip = wants('ice', 'ceramic') ? cells(N, 9, 9, 14) : nothing;
   const idOf = random(77), brickId = Float32Array.from({ length: 384 }, idOf);
   const get = (f: Field, x: number, y: number) => f[(y & M) * N + (x & M)]!;
 
@@ -289,21 +302,24 @@ export function paintTextures(N: number): TextureSet {
   };
 
   const H = new Float32Array(N * N);
-  LAYERS.forEach((name, l) => {
-    const f = paint[name], at = l * N * N * 4, texel = TILE[name] / N;
+  layers.forEach((which, l) => {
+    const name = LAYERS[which]!, f = paint[name], at = l * N * N * 4, texel = TILE[name] / N;
     let lo = Infinity, hi = -Infinity;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = y * N + x, h = f(x, y, i), o = at + i * 4;
       H[i] = h; lo = Math.min(lo, h); hi = Math.max(hi, h);
       color[o] = sat(r) * 255; color[o + 1] = sat(g) * 255; color[o + 2] = sat(b) * 255; color[o + 3] = sat(rough) * 255;
     }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const i = y * N + x, o = at + i * 4;
-      let nx = (H[y * N + ((x - 1) & M)]! - H[y * N + ((x + 1) & M)]!) / (2 * texel), ny = (H[((y - 1) & M) * N + x]! - H[((y + 1) & M) * N + x]!) / (2 * texel);
-      const k = 1 / Math.sqrt(nx * nx + ny * ny + 1);
-      nx *= k; ny *= k;
-      normal[o] = nx * 127.5 + 127.5; normal[o + 1] = ny * 127.5 + 127.5; normal[o + 2] = ((H[i]! - lo) / (hi - lo || 1)) * 255; normal[o + 3] = 255;
+    for (let y = 0; y < N; y++) {
+      const row = y * N, up = ((y - 1) & M) * N, down = ((y + 1) & M) * N, step = 2 * texel, range = hi - lo || 1;
+      for (let x = 0; x < N; x++) {
+        const o = at + (row + x) * 4;
+        let nx = (H[row + ((x - 1) & M)]! - H[row + ((x + 1) & M)]!) / step, ny = (H[up + x]! - H[down + x]!) / step;
+        const k = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+        nx *= k; ny *= k;
+        normal[o] = nx * 127.5 + 127.5; normal[o + 1] = ny * 127.5 + 127.5; normal[o + 2] = ((H[row + x]! - lo) / range) * 255; normal[o + 3] = 255;
+      }
     }
   });
-  return { size: N, layers: L, color, normal };
+  return { size: N, layers, color, normal };
 }

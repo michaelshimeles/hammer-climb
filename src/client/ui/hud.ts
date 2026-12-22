@@ -53,7 +53,8 @@ export class Hud {
       if (this.asking === 'hint') this.ask('hint');
     }, true);
     window.addEventListener('pointermove', (e) => {
-      if (!this.playing || prefs.hinted || !(e.movementX || e.movementY || e.pointerType === 'touch')) return;
+      // iPads have no movementX at all, so a missing one still counts as moving.
+      if (!this.playing || prefs.hinted || (e.movementX === 0 && e.movementY === 0 && e.pointerType !== 'touch')) return;
       if (this.meter.move(e.timeStamp, 3)) { setPref('hinted', true); if (this.asking === 'hint') this.ask('none'); }
     }, true);
     document.addEventListener('pointerlockchange', () => this.checkHold());

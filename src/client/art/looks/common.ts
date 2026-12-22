@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import type { Piece } from '../../../shared/types.ts';
 import type { ArtKit, LookModule, MaterialName, PieceBuilder } from '../kit.ts';
 import { longAxis } from '../solid.ts';
+import { lift } from './planes.ts';
 
 type Opts = Record<string, number | string | boolean> | undefined;
 const num = (o: Opts, k: string, d: number) => (typeof o?.[k] === 'number' ? (o[k] as number) : d);
@@ -186,7 +187,7 @@ export const looks: LookModule = {
       if (f.len < f.thick * 3) return body;
       // Drawn as a true tube when the outline is a plain bar. The outline stays its silhouette.
       const mid = (f.v0 + f.v1) / 2, [ax, ay] = f.at(f.u0, mid), [bx, by] = f.at(f.u1, mid), rad = f.thick / 2;
-      const out = p.pts.length === 4 ? group(k.tube([[ax, ay, 0], [bx, by, 0]], rad, m, tint)) : group(body);
+      const out = p.pts.length === 4 ? group(lift(k.tube([[ax, ay, 0], [bx, by, 0]], rad, m, tint), 1.4)) : group(body);
       const n = Math.max(1, Math.floor(f.len / 2.4));
       for (let i = 0; i <= n; i++) {
         const u = f.u0 + 0.09 + ((f.len - 0.18) * i) / n, [x, y] = f.at(u, mid), ring = k.mesh(new THREE.CylinderGeometry(rad * 1.0 + 0.012, rad * 1.0 + 0.012, 0.1, 14), m, tint);
@@ -268,7 +269,7 @@ export const looks: LookModule = {
     },
     roots(d, k) {
       const r = k.rand((d.seed ?? 1) + 61), out: THREE.Object3D[] = [];
-      for (let i = 0; i < 5; i++) branch(k, r, V((r() - 0.5) * 0.7, 0.05, (r() - 0.5) * 0.3), V((r() - 0.5) * 0.7, -1.3, 0.15), 0.5 + r() * 0.5, 0.02, 1, 'bark', out, '#b9a48c');
+      for (let i = 0; i < 4; i++) branch(k, r, V((r() - 0.5) * 0.7, 0.05, (r() - 0.5) * 0.3), V((r() - 0.5) * 0.7, -1.3, 0.15), 0.5 + r() * 0.5, 0.02, 1, 'bark', out, '#b9a48c');
       return group(...out);
     },
     flowers(d, k) {

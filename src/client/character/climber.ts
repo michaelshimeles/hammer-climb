@@ -112,7 +112,7 @@ export class Climber {
     if (held) { this.expression.apply(held, dt); return; }
     this.pose(p, dt, fresh);
     this.face(p, dt, fresh);
-    this.tag?.sprite.position.set(p.x - Math.sin(p.a) * 0.9, p.y + 1.36 + 0.06 * Math.cos(p.a), 0.2);
+    this.tag?.place(p.x - Math.sin(p.a) * 0.9, p.y + 1.36 + 0.06 * Math.cos(p.a));
   }
 
   private reset(p: Pose) {
@@ -181,7 +181,7 @@ export class Climber {
     const tremor = mood.strain * 0.006 * Math.sin(this.time * 47) * Math.sin(this.time * 13);
     const twist = go(this.twist, c * lerp(0.22, 0.4, mood.reach)), lean = go(this.lean, clamp(-c * lerp(0.03, 0.09, mood.reach) * (1 - 0.5 * mood.strain) + this.vx * 0.012, -0.2, 0.2));
     const bow = go(this.bow, 0.03 + down * lerp(0.08, 0.26, mood.reach) - up * 0.07 * mood.reach + mood.wince * 0.1), sq = go(this.squash, 0);
-    const hip = rig.nudge('hip', 0, -clamp(sq, -0.35, 0.6) * 0.09, 0), chest = rig.nudge('chest', 0, 0.003 * breath, 0);
+    const hip = rig.nudge('hip', 0, -clamp(sq, -0.35, 0.6) * 0.09 + 0.035 * mood.alarm, 0), chest = rig.nudge('chest', 0, 0.003 * breath, 0);
     hip.rotation.set(bow * 0.4, twist * 0.35, lean * 0.45);
     chest.rotation.set(bow * 0.6, twist * 0.65, lean * 0.55 + tremor);
     const puff = 1 + 0.009 * breath + 0.05 * clamp(sq, -0.4, 0.6);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Decor, Piece, Vec2 } from '../../shared/types.ts';
+import { haloMaterial } from './batch.ts';
 import { buildSolid, longAxis, planarUv, random } from './solid.ts';
 
 export type MaterialName =
@@ -27,6 +28,8 @@ export interface ExtrudeOptions {
  *
  * Everything a builder returns is merged into big static batches at load, so
  * build as many small meshes as you like and never keep a reference to one.
+ * Builders run in a worker, where there is no document or window, and animated
+ * things are built a second time on the page. The same input must give the same result.
  * To animate something, wrap it in `animate`. For a warm glow use `light`.
  * Textures are laid on in metres. Wood grain follows an object's longest side.
  *
@@ -219,25 +222,6 @@ function ball() {
     round = { geometry, corner, corners };
   }
   return round;
-}
-
-const halos = new Map<number, THREE.SpriteMaterial>();
-let haloMap: THREE.DataTexture | undefined;
-function haloMaterial(c: THREE.Color) {
-  if (!haloMap) {
-    const n = 64, d = new Uint8Array(n * n * 4);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const r = Math.hypot(x - 31.5, y - 31.5) / 31.5, v = Math.max(0, 1 - r);
-      d.set([255, 255, 255, Math.round(255 * Math.min(1, v ** 3 * 0.75 + Math.max(0, 1 - r * 5) * 0.6))], (y * n + x) * 4);
-    }
-    haloMap = new THREE.DataTexture(d, n, n);
-    haloMap.magFilter = haloMap.minFilter = THREE.LinearFilter;
-    haloMap.needsUpdate = true;
-  }
-  const key = c.getHex();
-  let m = halos.get(key);
-  if (!m) { m = new THREE.SpriteMaterial({ map: haloMap, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }); halos.set(key, m); }
-  return m;
 }
 
 /** Closes both ends of a tube with a flat disc. */

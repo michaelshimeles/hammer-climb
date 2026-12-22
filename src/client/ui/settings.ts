@@ -1,5 +1,6 @@
 import { FEEL, METRES_PER_PIXEL } from '../../shared/config.ts';
 import { GLAZES } from '../character/climber.ts';
+import { pointerTravel } from '../input.ts';
 import type { Settings } from '../save.ts';
 import { gardener, hammer, pot } from './art.ts';
 import { h, prefs, s, say, setPref } from './dom.ts';
@@ -71,9 +72,10 @@ class Pad {
   constructor() {
     this.el = s('svg', { class: 'pad', viewBox: '-130 -74 260 124', role: 'img', 'aria-label': 'Practice hammer. Move the mouse to try the speed.' },
       s('path', { d: 'M-600 38H-130Q-90 34-40 37T60 36 130 38H600V80H-600Z', class: 'pad-soil' }), this.body, s('g', { class: 'pad-tool' }, this.tool));
+    const travel = pointerTravel();
     window.addEventListener('pointermove', (e) => {
       if (!this.live) return;
-      if (e.pointerType !== 'touch') this.move(e.movementX, e.movementY);
+      if (e.pointerType !== 'touch') this.move(...travel(e));
       else if (this.last?.id === e.pointerId) {
         this.move(e.clientX - this.last.x, e.clientY - this.last.y);
         this.last = { id: e.pointerId, x: e.clientX, y: e.clientY };

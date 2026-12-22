@@ -49,8 +49,8 @@ function hand(id: string, cx: number, cy: number, deg: number, shape: [number, n
 }
 
 const great: Wheel = { x: 14.3, y: 74.6, teeth: 12, phase: 0.12 };
-const second = meshed(great, 2.28, 9);
-/** Dial centre. The clock stopped at nine minutes past nine. */
+const second = meshed(great, 2.15, 9);
+/** Dial centre. The clock stopped at nine, and the hour hand has sagged since. */
 const DX = 14.7, DY = 80.3;
 
 export const section: Section = {
@@ -68,7 +68,7 @@ export const section: Section = {
 
     // The dial's hands. Boss first, then the two walks.
     disc('clock-dial-boss', DX, DY, 0.5, { look: 'boss', surface: 'metal', depth: 0.6, sides: 12 }),
-    hand('clock-hour-hand', DX, DY, 175.5, [[0.3, 0.15], [1.25, 0.13], [1.45, 0.3], [1.8, 0.3], [2.05, 0.13], [2.35, 0.08]]),
+    hand('clock-hour-hand', DX, DY, 183.5, [[0.3, 0.15], [1.25, 0.13], [1.45, 0.3], [1.75, 0.3], [1.95, 0.13], [2.15, 0.08]]),
     hand('clock-minute-hand', DX, DY, 36, [[0.3, 0.16], [1.0, 0.13], [1.06, 0.28], [1.22, 0.28], [1.28, 0.12], [2.0, 0.11], [2.06, 0.26], [2.22, 0.26], [2.28, 0.11], [2.95, 0.05]]),
     arc('clock-bezel-top', DX, DY, 3.2, 3.55, 72, 122, { look: 'bezel', depth: 0.7 }),
 
@@ -94,6 +94,8 @@ export const section: Section = {
 
     // Climbs out of the left-hand corner, where the ice chute above drops people.
     poly('clock-mainspring', [9.35, 74.4, 10.1, 74.3, 10.25, 74.6, 10.05, 74.8, 10.25, 75.05, 10.05, 75.25, 10.25, 75.5, 10.05, 75.7, 10.2, 75.95, 9.25, 75.95, 9.4, 75.7, 9.2, 75.5, 9.4, 75.25, 9.2, 75.05, 9.4, 74.8, 9.2, 74.6], { look: 'spring', surface: 'metal', depth: 0.9 }),
+    // Keeps a pot off the side board. Leaning on it, a hard swing could drive the hammer into the wood.
+    poly('clock-corner-block', [8.55, 74.5, 9.3, 74.5, 9.42, 75.95, 9.36, 76.12, 8.55, 77.35], { look: 'clockcase', surface: 'wood', depth: 0.8, seed: 6 }),
     poly('clock-fallen-weight', [11.35, 74.0, 12.3, 73.8, 12.45, 74.1, 12.35, 74.42, 11.95, 74.6, 11.5, 74.58, 11.2, 74.35], { look: 'pinecone', surface: 'metal', depth: 0.6 }),
     poly('clock-coat-hook-low', [8.5, 78.55, 8.88, 78.5, 9.0, 78.62, 8.98, 78.8, 8.9, 78.8, 8.86, 78.68, 8.5, 78.7], { look: 'coathook', surface: 'metal', depth: 0.12 }),
   ],
@@ -101,7 +103,7 @@ export const section: Section = {
     decor('dial', DX, DY, { z: -1.05 }),
     decor('spandrel', DX, DY, { z: -2.5, seed: 4 }),
     decor('casepost', 9.35, 73.9, { z: -2.1, opts: { height: 11 } }),
-    decor('casepost', 19.6, 72.9, { z: -2.1, opts: { height: 12 } }),
+    decor('casepost', 19.6, 77.2, { z: -2.1, opts: { height: 7.7 } }),
     decor('casehood', 14.5, 84.9, { z: -2.3, opts: { width: 10.4 } }),
     decor('moondial', 14.7, 85.9, { z: -2.3 }),
     // The train behind the glass.
@@ -111,6 +113,7 @@ export const section: Section = {
     decor('cog', 9.9, 79.6, { z: -1.8, seed: 4, opts: { r: 1.0, teeth: 16, tint: '#7a5a50' } }),
     decor('cog', 16.4, 74.9, { z: -1.5, seed: 5, opts: { r: 1.1, teeth: 18 } }),
     decor('cog', 12.3, 73.9, { z: -1.4, seed: 6, scale: 0.8, opts: { r: 0.8, teeth: 13 } }),
+    decor('cog', 23.2, 82.4, { z: -3.5, seed: 7, opts: { r: 2.3, teeth: 26, spokes: 7, tint: '#a08c80' } }),
     decor('stuckcog', 17.9, 80.1, { z: -0.95, opts: { r: 0.62 } }),
     decor('clockweight', 10.2, 84.2, { z: -1.5, opts: { length: 2.6 } }),
     decor('clockweight', 17.6, 83.6, { z: -1.8, opts: { length: 5.4 } }),
@@ -125,10 +128,10 @@ export const section: Section = {
     rest(A[0], A[1]),
     at(16.6, 74.2),
     rest(14.6, 76.8),
-    rest(second.x + 0.1, 78.5),
+    rest(second.x - 0.05, 78.72),
     at(11.7, 79.9),
-    at(12.2, 80.95, 0.5),
-    rest(13.6, 80.95),
+    at(12.2, 80.8, 0.5),
+    rest(13.6, 80.82),
     at(15.5, 81.5),
     rest(16.3, 82.0),
     at(17.6, 82.8),

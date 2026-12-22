@@ -1,15 +1,12 @@
 import * as THREE from 'three';
+import type { SurfaceKind } from './batch.ts';
 import type { MaterialName } from './kit.ts';
-import { LAYERS, METAL, paintTextures, type TextureSet } from './textures.ts';
+import { HALVES, LAYERS, METAL, paintTextures, type TextureSet } from './textures.ts';
 
 /**
  * One shader draws every kit material. The material is a layer in a texture
  * array, picked per vertex, so a whole stretch of mountain is a single draw.
  */
-export type SurfaceKind = 'solid' | 'soft' | 'glass';
-
-export const kindOf = (m: MaterialName): SurfaceKind => (m === 'glass' ? 'glass' : m === 'leaf' || m === 'cloth' ? 'soft' : 'solid');
-
 const AVERAGE: Record<MaterialName, string> = {
   sandstone: '#cc955f', granite: '#98938c', slate: '#5f6c76', moss: '#6b7d3a', soil: '#5d4433', brick: '#a5583f', plaster: '#ddccb0', wood: '#b88a56', darkwood: '#604430',
   bark: '#69543f', paint: '#e0ddd6', iron: '#585d62', rust: '#8a4e2e', brass: '#caa050', glass: '#d2e9e4', ice: '#86bdd8', snow: '#e8eff6', cloth: '#cfbd9b', leaf: '#96b05c', ceramic: '#3a8a90', gold: '#eab94f',
@@ -62,27 +59,32 @@ export function createUniforms() {
 }
 export type Uniforms = ReturnType<typeof createUniforms>;
 
-/** Fills the texture arrays off the main thread and swaps them in when ready. */
+const SIZE = 512;
+
+/** Fills the texture arrays off the main thread, half in each of two workers, and swaps them in when both are ready. */
 export function loadTextures(u: Uniforms, anisotropy: number, done: () => void): () => void {
+  const each = SIZE * SIZE * 4, color = new Uint8Array(each * LAYERS.length), normal = new Uint8Array(color.length), workers: Worker[] = [];
+  let left = HALVES.length;
   const use = (t: TextureSet) => {
+    t.layers.forEach((l, i) => { color.set(t.color.subarray(i * each, (i + 1) * each), l * each); normal.set(t.normal.subarray(i * each, (i + 1) * each), l * each); });
+    if (--left) return;
     const old = [u.uColorMap.value, u.uNormalMap.value];
-    u.uColorMap.value = array(t.color, t.size, t.layers);
-    u.uNormalMap.value = array(t.normal, t.size, t.layers);
+    u.uColorMap.value = array(color, SIZE, LAYERS.length);
+    u.uNormalMap.value = array(normal, SIZE, LAYERS.length);
     u.uColorMap.value.anisotropy = u.uNormalMap.value.anisotropy = anisotropy;
     for (const o of old) o.dispose();
     done();
   };
-  const SIZE = 512;
-  try {
-    const w = new Worker(new URL('./textures.worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<TextureSet>) => { w.terminate(); use(e.data); };
-    w.onerror = () => { w.terminate(); use(paintTextures(SIZE)); };
-    w.postMessage(SIZE);
-    return () => w.terminate();
-  } catch {
-    use(paintTextures(SIZE));
-    return () => {};
+  for (const half of HALVES) {
+    try {
+      const w = new Worker(new URL('./textures.worker.ts', import.meta.url), { type: 'module' });
+      workers.push(w);
+      w.onmessage = (e: MessageEvent<TextureSet>) => { w.terminate(); use(e.data); };
+      w.onerror = () => { w.terminate(); use(paintTextures(SIZE, half)); };
+      w.postMessage({ size: SIZE, layers: half });
+    } catch { setTimeout(() => use(paintTextures(SIZE, half))); }
   }
+  return () => workers.forEach((w) => w.terminate());
 }
 
 /** Sky colour along a direction. The dome, reflections and water all use it so they agree. */
@@ -101,6 +103,11 @@ vec3 skyMirror(vec3 d, float rough) {
 }
 `;
 
+/** Same light as the stock code, but lamps out of reach and shadows on faces turned from the sun are skipped, which costs nothing visible. */
+const lights = () => THREE.ShaderChunk.lights_fragment_begin
+  .replace('RE_Direct( directLight', 'if ( directLight.visible ) RE_Direct( directLight')
+  .replace(/\( directLight\.visible && receiveShadow \) \? getShadow\( directional/, '( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directional');
+
 const METALS = LAYERS.map((m) => METAL[m].toFixed(2)).join(', ');
 const ICE = LAYERS.indexOf('ice').toFixed(1), SNOW = LAYERS.indexOf('snow').toFixed(1), PLASTER = LAYERS.indexOf('plaster').toFixed(1), LEAF = LAYERS.indexOf('leaf').toFixed(1);
 
@@ -108,6 +115,8 @@ const ICE = LAYERS.indexOf('ice').toFixed(1), SNOW = LAYERS.indexOf('snow').toFi
 export function createSurface(kind: SurfaceKind, u: Uniforms, detail: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ side: kind === 'solid' ? THREE.FrontSide : THREE.DoubleSide, transparent: kind === 'glass', depthWrite: kind !== 'glass', fog: false });
   m.name = `surface:${kind}`;
+  // Panes are sorted back to front when they are merged, so three need not draw every batch twice.
+  m.forceSinglePass = true;
   m.shadowSide = kind === 'solid' ? THREE.FrontSide : THREE.DoubleSide;
   m.customProgramCacheKey = () => `surface-${kind}-${detail}`;
   m.onBeforeCompile = (s) => {
@@ -184,6 +193,7 @@ diffuseColor.rgb = albedo;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
       .replace('#include <normal_fragment_maps>', `${kind === 'soft' ? `// Leaves carry the normal of the whole bush, so both sides share it.\nif (vSurf.x == ${LEAF}) normal = normalize(vNormal);\n` : ''}${detail ? 'normal = relief(normal, slope, vSt);' : ''}`)
+      .replace('#include <lights_fragment_begin>', lights())
       .replace('#include <lights_fragment_end>', /* glsl */`
 irradiance *= vTint.a;
 #include <lights_fragment_end>

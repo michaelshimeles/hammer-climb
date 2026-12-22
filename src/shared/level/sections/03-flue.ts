@@ -49,7 +49,7 @@ export const section: Section = {
   decor: [
     decor('kiln-back', 0, 0, { z: 0, seed: 5 }),
     decor('light-shaft', 0, 0, { z: 0 }),
-    decor('nest-pots', 18.75, 34.0, { z: -0.95, seed: 6 }),
+    decor('nest-pots', 18.42, 34.0, { z: -1.0, seed: 6, scale: 0.85 }),
     decor('stones', 19.7, 20.95, { z: 0.9, seed: 7, opts: { material: 'brick' } }),
     decor('bucket', 18.75, 21.0, { z: -0.7, rot: 0.04 }),
     decor('wall-weeds', 17.05, 23.45, { z: 0.6, seed: 8, rot: 1.3 }),

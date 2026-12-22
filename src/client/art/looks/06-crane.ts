@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule } from '../kit.ts';
+import { lift } from './planes.ts';
 import { bounds, cyl, dim, group, lathe, num, put, spanX, topEdges, turn } from './04-rooftops.ts';
 
 type P3 = [number, number, number];
@@ -19,10 +20,10 @@ function hazard(k: ArtKit, w: number, h: number) {
 }
 
 /** Links alternate face on and edge on. Runs down from the first point. */
-function chain(k: ArtKit, a: P3, b: P3, r: number) {
+function chain(k: ArtKit, a: P3, b: P3, r: number, bright = 1) {
   const g = new THREE.Group(), from = new THREE.Vector3(...a), way = new THREE.Vector3(...b).sub(from), n = Math.max(1, Math.round(way.length() / (r * 2.5)));
   for (let i = 0; i < n; i++) {
-    const link = k.mesh(new THREE.TorusGeometry(r, r * 0.34, 5, 10), 'iron', '#c8c4bc'), at = from.clone().addScaledVector(way, (i + 0.5) / n);
+    const link = lift(k.mesh(new THREE.TorusGeometry(r, r * 0.34, 5, 10), 'iron', '#c8c4bc'), bright), at = from.clone().addScaledVector(way, (i + 0.5) / n);
     link.scale.set(0.78, 1.5, 0.8);
     link.position.copy(at);
     link.rotation.set(0, i % 2 ? 1.35 : 0.25, Math.atan2(way.y, way.x) + Math.PI / 2);
@@ -98,7 +99,7 @@ export const looks: LookModule = {
       return g;
     },
     'tc-hook'(p, k) {
-      const g = group(k.extrude(p.pts, 'iron', { depth: p.depth ?? 0.22, bevel: 0.05, tint: '#ffb0a0', seed: 3 }));
+      const g = group(lift(k.extrude(p.pts, 'paint', { depth: p.depth ?? 0.22, bevel: 0.05, tint: '#ff8f4a', seed: 3 }), 1.1));
       g.add(put(cyl(k, 0.17, 0.17, 0.12, 'iron', '#c8ccce', 8), 12.39, 66.68));
       return g;
     },
@@ -111,11 +112,11 @@ export const looks: LookModule = {
       g.add(put(k.block(0.5, 0.1, 0.012, 'paint', '#fff4dc'), L * 0.62, -h / 2, 0.012));
       return g;
     },
-    'tc-rib': (p, k) => k.extrude(p.pts, 'rust', { depth: p.depth ?? 0.6, bevel: 0.012, tint: '#ffb090' }),
-    'tc-chain'(p, k) { const b = bounds(p.pts); return chain(k, [14.12, b.y1, 0], [14.16, b.y0 + 0.02, 0], 0.045); },
+    'tc-rib': (p, k) => lift(k.extrude(p.pts, 'rust', { depth: p.depth ?? 0.6, bevel: 0.012, tint: '#ffd0a8' }), 1.4),
+    'tc-chain'(p, k) { const b = bounds(p.pts); return chain(k, [14.12, b.y1, 0], [14.16, b.y0 + 0.02, 0], 0.045, 1.9); },
     'tc-ring'(p, k) {
       const b = bounds(p.pts), r = b.w / 2;
-      return group(put(k.mesh(new THREE.TorusGeometry(r - 0.045, 0.045, 8, 22), 'iron', '#d8d4cc'), b.cx, b.cy));
+      return group(put(lift(k.mesh(new THREE.TorusGeometry(r - 0.045, 0.045, 8, 22), 'paint', '#ffc23c'), 1.1), b.cx, b.cy));
     },
     'tc-jib'(p, k) {
       const b = bounds(p.pts), half = 0.5, n = Math.max(3, Math.round(b.w / 0.78)), nodes: [number, number, number][] = [];
@@ -196,7 +197,7 @@ export const looks: LookModule = {
     /** The one sling still holding the girder. Kept behind the climber. */
     'tc-hoist'(d, k) {
       const x = num(d, 'dx', 0), y = num(d, 'dy', 2);
-      return group(k.tube([[0, 0, 0], [x * 0.5, y * 0.5, -0.02], [x, y, 0]], 0.026, 'iron', '#c8c4bc'), k.tube([[-0.24, -0.1, 0.02], [x * 0.35, y * 0.34, -0.03]], 0.026, 'iron', '#c8c4bc'), put(k.mesh(new THREE.TorusGeometry(0.1, 0.028, 6, 14), 'iron', '#ffb0a0'), x * 0.36, y * 0.36, -0.02));
+      return group(k.tube([[0, 0, 0], [x * 0.5, y * 0.5, -0.02], [x, y, 0]], 0.02, 'iron', '#8a8688'), k.tube([[-0.24, -0.1, 0.02], [x * 0.35, y * 0.34, -0.03]], 0.02, 'iron', '#8a8688'), put(k.mesh(new THREE.TorusGeometry(0.1, 0.028, 6, 14), 'iron', '#ffb0a0'), x * 0.36, y * 0.36, -0.02));
     },
     /** Tube and board scaffold up the wall under the clock. Origin is its bottom left. */
     'tc-scaffold'(d, k) {

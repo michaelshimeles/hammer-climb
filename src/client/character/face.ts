@@ -72,7 +72,12 @@ export class Face {
     const jaw = rig.nudge('beard', 0, -0.014 * e.open, 0);
     jaw.rotation.set(-this.beardZ.x * 0.45 - e.pitch * 0.3 + 0.08 * e.open, 0, this.beardX.x * 0.4);
     b.beardTip.rotation.set(-this.beardZ.x * 0.8 - e.pitch * 0.25, 0, this.beardX.x * 0.8 - e.yaw * 0.04);
-    b.hat.rotation.set(this.bobZ.x * 0.12, 0, this.bobX.x * 0.22);
+    // In a long fall the wind gets under the hat and turns the beard up.
+    const wind = clamp((this.beardZ.x - 0.35) / 0.4) * e.wide, flap = Math.sin(t * 27) * wind;
+    rig.nudge('hat', 0, 0.06 * wind + 0.01 * flap, -0.01 * wind);
+    jaw.rotation.x -= 0.04 * flap;
+    b.beardTip.rotation.x -= 0.25 * wind + 0.12 * flap;
+    b.hat.rotation.set(this.bobZ.x * 0.12, 0, this.bobX.x * 0.22 + 0.05 * flap);
     b.bobble.rotation.set(-this.bobZ.x * 0.55, 0, this.bobX.x * 0.7);
     rig.nudge('bobble', 0, -this.bobZ.x * 0.014, 0);
   }

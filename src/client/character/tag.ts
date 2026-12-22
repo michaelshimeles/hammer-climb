@@ -3,6 +3,9 @@ import * as THREE from 'three';
 const TAN = Math.tan(THREE.MathUtils.degToRad(13));
 /** Tag height as a share of the view height. */
 const TALL = 0.042;
+/** Metres in front of the camera that friends stand, near enough, to turn tag size into metres. */
+const AWAY = 15.6;
+const shown: NameTag[] = [];
 
 /**
  * Name above a friend's head. It keeps the same size on screen at any distance
@@ -19,6 +22,7 @@ export class NameTag {
   constructor(name: string, color: string) {
     this.name = name.length > 18 ? `${name.slice(0, 17)}…` : name;
     this.color = color;
+    shown.push(this);
     this.texture = this.wrap();
     this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texture, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false, toneMapped: false, transparent: true }));
     this.sprite.center.set(0.5, 0);
@@ -29,6 +33,17 @@ export class NameTag {
       const px = Math.round(r.getDrawingBufferSize(size).y * TALL);
       if (Math.abs(px - this.drawn) > 1) this.draw(px);
     };
+  }
+
+  /** Puts the tag over a head, or above the tags of friends who are already there. */
+  place(x: number, y: number) {
+    const s = this.sprite, tall = s.scale.y * AWAY * 1.12;
+    for (const o of shown) {
+      if (o === this) break;
+      const p = o.sprite.position;
+      if (o.sprite.parent?.visible && Math.abs(p.x - x) < ((s.scale.x + o.sprite.scale.x) / 2) * AWAY && Math.abs(p.y - y) < tall) y = p.y + tall;
+    }
+    s.position.set(x, y, 0.2);
   }
 
   private wrap() {
@@ -69,6 +84,7 @@ export class NameTag {
   }
 
   dispose() {
+    shown.splice(shown.indexOf(this), 1);
     this.texture.dispose();
     this.sprite.material.dispose();
     this.sprite.removeFromParent();

@@ -89,7 +89,10 @@ export class Net {
     this.send({ t: 'pose', ms: Math.round(now * 10) / 10, p: packPose(p) });
   }
 
+  /** Only goes up while in a room, as on the server, so starting a new climb does not erase it if the server restarts. */
   sendBest(best: number, finished: boolean) {
+    best = Math.max(best, this.me.best);
+    finished ||= this.finished;
     const same = Math.round(best * 100) === Math.round(this.me.best * 100) && finished === this.finished;
     this.me.best = best;
     this.finished = finished;

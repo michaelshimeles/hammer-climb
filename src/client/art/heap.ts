@@ -37,15 +37,17 @@ const ROCKS: [number, MaterialName[]][] = [
 export function buildHeap(level: Level, kit: ArtKit, baker: Baker, decor: Record<string, DecorBuilder>) {
   const r = random(99), top = level.summitY - 5;
   const shade = (v: number) => `#${new THREE.Color(v, v * 0.97, v * 0.94).getHexString()}`;
+  const rocks: { x: number; y: number; z: number; rx: number; ry: number; rz: number }[] = [];
   for (const [z, gapX, gapY, size] of [[-10.5, 4.4, 3.6, 3.1], [-6.4, 3.3, 2.6, 2.15]] as const) {
     let row = 0;
     for (let y = -2.5; y < top; y += gapY, row++) {
       const [lo, hi] = bodyAt(level, y), back = z < -8, a = lo + (back ? -1.6 : 0.6), b = hi + (back ? 3 : 0);
       for (let x = a + (row % 2) * gapX * 0.5; x < b; x += gapX * (0.85 + r() * 0.3)) {
         const edge = Math.min(1, (x - a) / 5 + 0.62), s = size * edge * (0.8 + r() * 0.45), kinds = [...ROCKS].reverse().find((k) => y >= k[0])?.[1] ?? ROCKS[0]![1];
-        const m = kit.boulder(s * (1.1 + r() * 0.4), s * (0.75 + r() * 0.35), s * 0.85, kinds[Math.floor(r() * kinds.length)]!, { seed: Math.floor(r() * 9000), tint: shade(0.36 + r() * 0.22) });
+        const rx = s * (1.1 + r() * 0.4), ry = s * (0.75 + r() * 0.35), m = kit.boulder(rx, ry, s * 0.85, kinds[Math.floor(r() * kinds.length)]!, { seed: Math.floor(r() * 9000), tint: shade(0.36 + r() * 0.22) });
         m.position.set(x, y + (r() - 0.5), z + (r() - 0.5) * 1.6);
         m.rotation.z = (r() - 0.5) * 0.8;
+        if (!back) rocks.push({ x: m.position.x, y: m.position.y, z: m.position.z, rx, ry, rz: s * 0.85 });
         baker.add(m, 0, false);
       }
     }
@@ -58,14 +60,26 @@ export function buildHeap(level: Level, kit: ArtKit, baker: Baker, decor: Record
     o.scale.setScalar(0.9 + r() * 0.8);
     baker.add(o, 0, false);
   }
-  // Things people started and gave up on, half buried.
+  /** How far forward the near rocks come at a point, or nothing where there is a gap. */
+  const face = (x: number, y: number) => rocks.reduce((best, b) => {
+    const left = 1 - Math.abs((x - b.x) / b.rx) ** 3 - Math.abs((y - b.y) / b.ry) ** 3;
+    return left > 0.2 ? Math.max(best, b.z + b.rz * 0.92 * Math.cbrt(left)) : best;
+  }, -Infinity);
+  // Things people started and gave up on, lodged in the clefts between rocks.
   const junk = ['crate', 'barrel', 'ladder', 'post', 'deadbranch', 'shrub', 'bucket', 'beam', 'wheel', 'frame', 'pipe', 'chair'];
   for (let y = 1.5; y < top; y += 1.15) {
-    const [lo, hi] = bodyAt(level, y), x = lo + 0.5 + r() * Math.max(1, Math.min(hi - lo, 22) - 1), pick = junk[Math.floor(r() * junk.length)]!, s = 1.1 + r() * 1.1, seed = Math.floor(r() * 9000);
+    const [lo, hi] = bodyAt(level, y), pick = junk[Math.floor(r() * junk.length)]!, s = 1.1 + r() * 1.1, seed = Math.floor(r() * 9000);
+    // Of a few places near here, the one with the most rock jutting out below it.
+    let x = 0, foot = y, z = -Infinity, hold = 0.12;
+    for (let i = 0; i < 40; i++) {
+      const px = lo + 0.5 + r() * Math.max(1, Math.min(hi - lo, 22) - 1), py = y + (r() - 0.5) * 2, at = face(px, py), ledge = face(px, py - 0.45) - at;
+      if (at > -Infinity && ledge > hold && ledge < 1.6) { x = px; foot = py; z = at; hold = ledge; }
+    }
+    if (z === -Infinity) continue;
     if (y > 84 && (pick === 'shrub' || pick === 'barrel')) continue;
-    const o = decor[pick]?.({ look: pick, x: 0, y: 0, seed, opts: { tint: shade(0.62) } } as Decor, kit) ?? scrap(kit, pick, r);
-    o.position.set(x, y, -4 - r() * 1.1);
-    o.rotation.set((r() - 0.5) * 0.4, (r() - 0.5) * 1.4, (r() - 0.5) * 1.5);
+    const o = decor[pick]?.({ look: pick, x: 0, y: 0, z: 0, seed, opts: { tint: shade(0.62) } } as Decor, kit) ?? scrap(kit, pick, r);
+    o.position.set(x, foot - 0.12 * s, z + 0.18 * s);
+    o.rotation.set(-0.12 - r() * 0.2, (r() - 0.5) * 1.4, (r() - 0.5) * 0.7);
     o.scale.setScalar(s);
     baker.add(o, 0, false);
   }

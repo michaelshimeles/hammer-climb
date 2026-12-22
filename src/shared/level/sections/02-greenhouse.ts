@@ -45,9 +45,9 @@ export const section: Section = {
     poly('shelf-pot', [19.3, 15.54, 19.62, 15.54, 19.74, 16.04, 19.2, 16.02], { look: 'terracotta', surface: 'brick', depth: 0.5, seed: 56 }),
 
     // Ribs across to the gutter, outside over the allotment.
-    bar('rib-1', 16.72, 16.8, 17.48, 17.1, 0.13, { look: 'iron-bar', surface: 'metal', depth: 0.13 }),
-    bar('rib-2', 15.22, 16.4, 15.96, 16.62, 0.13, { look: 'iron-bar', surface: 'metal', depth: 0.13 }),
-    poly('gutter', [12.72, 15.88, 14.44, 15.98, 14.55, 16.28, 12.62, 16.14], { look: 'greenhouse-gutter', surface: 'metal', depth: 0.7, seed: 54 }),
+    bar('rib-1', 16.62, 16.76, 17.66, 17.12, 0.13, { look: 'iron-bar', surface: 'metal', depth: 0.13 }),
+    bar('rib-2', 15.12, 16.4, 16.24, 16.7, 0.13, { look: 'iron-bar', surface: 'metal', depth: 0.13 }),
+    poly('gutter', [12.72, 15.88, 14.66, 15.99, 14.77, 16.29, 12.62, 16.14], { look: 'greenhouse-gutter', surface: 'metal', depth: 0.7, seed: 54 }),
 
     // Up to the ridge and over the kiln's lip.
     bar('rib-3', 14.4, 18.14, 14.95, 18.0, 0.13, { look: 'iron-bar', surface: 'metal', depth: 0.13 }),
@@ -75,16 +75,20 @@ export const section: Section = {
     decor('flowers', 16.0, 8.85, { z: 1.1, seed: 21, scale: 0.7 }),
     decor('stones', 19.1, 8.9, { z: 1.1, seed: 22 }),
     decor('hanglantern', 14.95, 12.65, { z: -0.7, scale: 1, opts: { length: 0.35 } }),
-    decor('ivy', 17.3, 20.35, { z: 0.8, seed: 23, opts: { length: 1.5 } }),
-    decor('roots', 18.3, 19.7, { z: 0.6, seed: 26, scale: 1.2 }),
+    decor('ivy', 17.3, 20.35, { z: -0.7, seed: 23, opts: { length: 1.5 } }),
+    decor('roots', 18.3, 19.8, { z: -0.6, seed: 26, scale: 1.2 }),
     decor('roots', 19.9, 14.3, { z: 0.7, seed: 27 }),
     // Things the cliff has swallowed.
     decor('cartwheel', 22.4, 13.2, { z: 1.75, rot: 0.3, seed: 29, scale: 1.25 }),
     decor('bathtub', 21.5, 9.9, { z: 2.0, rot: -0.35, seed: 30 }),
-    decor('old-door', 23.6, 17.6, { z: 1.9, rot: -0.55, seed: 31 }),
+    decor('old-door', 26.0, 18.9, { z: 1.85, rot: -0.3, seed: 31 }),
     decor('shrub', 21.0, 12.5, { z: 1.7, seed: 32, scale: 0.9 }),
     decor('shrub', 24.6, 13.6, { z: 1.9, seed: 33, scale: 1.1 }),
-    decor('deadbranch', 21.9, 16.7, { z: 1.7, rot: 0.5, seed: 34 }),
+    decor('ivy', 20.6, 10.75, { z: 2.2, seed: 34, scale: 0.9, opts: { length: 1.1 } }),
+    // Broken stone tucked under the cliff's front foot, which overhangs the turf.
+    decor('boulder', 20.6, 8.52, { z: 2.2, seed: 41, opts: { w: 1.6, h: 1.15, d: 1.0 } }),
+    decor('boulder', 22.1, 8.5, { z: 2.3, seed: 42, opts: { w: 2.0, h: 1.3, d: 1.0 } }),
+    decor('boulder', 23.8, 8.55, { z: 2.2, seed: 43, opts: { w: 1.8, h: 1.1, d: 1.0, material: 'sandstone' } }),
     decor('flowers', 20.9, 8.9, { z: 2.4, seed: 35 }),
     decor('fern', 23.0, 8.9, { z: 2.4, seed: 36, scale: 1.2 }),
     decor('ivy', -13.4, 17.5, { z: 0.9, seed: 28, scale: 1.8, opts: { length: 2.4 } }),

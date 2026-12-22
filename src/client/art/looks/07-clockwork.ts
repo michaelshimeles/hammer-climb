@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Piece, Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule, MaterialName } from '../kit.ts';
+import { lift, slab } from './planes.ts';
 
 const TAU = Math.PI * 2;
 const num = (o: Record<string, unknown> | undefined, k: string, d: number) => (typeof o?.[k] === 'number' ? (o[k] as number) : d);
@@ -140,13 +141,13 @@ export const looks: LookModule = {
     },
 
     clockcase(p, k) {
-      const b = bounds(p), body = k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 1.8, bevel: 0.05, seed: p.seed, tint: '#ffd0a8' }), z = k.frontOf(body), g = group(body);
-      if (b.h > b.w) for (let y = b.y0 + 0.7; y < b.y1 - 1.6; y += 1.9) g.add(put(k.block(b.w * 0.86, 0.13, 0.04, 'brass', '#e8c890'), b.cx, y, z), put(screw(k, 0.03, y), b.cx - 0.12, y, z + 0.02), put(screw(k, 0.03, y + 1), b.cx + 0.12, y, z + 0.02));
+      const b = bounds(p), tall = b.h > b.w, body = lift(slab(k, p.pts, tall ? 0.24 : Math.min(0.7, b.h * 0.4), (p.depth ?? 1.8) * 0.6, 'darkwood', '#ffd0a8'), 1.3), z = k.frontOf(body), g = group(body);
+      if (tall) for (let y = b.y0 + 0.7; y < b.y1 - 1.6; y += 1.9) g.add(put(k.block(b.w * 0.86, 0.13, 0.04, 'brass', '#e8c890'), b.cx, y, z), put(screw(k, 0.03, y), b.cx - 0.12, y, z + 0.02), put(screw(k, 0.03, y + 1), b.cx + 0.12, y, z + 0.02));
       return g;
     },
 
     bracket(p, k) {
-      const b = bounds(p), body = k.extrude(p.pts, 'iron', { depth: 1, bevel: 0.05, tint: '#cfd6ee' }), z = k.frontOf(body);
+      const b = bounds(p), body = lift(slab(k, p.pts, 0.35, 0.6, 'iron', '#cfd6ee'), 1.7), z = k.frontOf(body);
       return group(body,
         k.tube([[b.x0 + 0.12, b.y1 - 0.13, z], [b.cx + 0.1, b.y1 - 0.2, z], [b.x1 - 0.18, b.y1 - 0.42, z], [b.x1 - 0.12, b.y0 + 0.35, z]], 0.02, 'brass'),
         put(screw(k, 0.05, 0.4), b.x1 - 0.16, b.y1 - 0.2, z), put(screw(k, 0.05, 1.4), b.x0 + 0.68, b.y1 - 0.12, z));
@@ -218,6 +219,7 @@ export const looks: LookModule = {
       const b = bounds(p), g = group(put(k.mesh(new THREE.CylinderGeometry(0.33, 0.33, b.h - 0.1, 14), 'iron', '#8a90a8'), b.cx, b.cy - 0.03));
       for (const y of [74.6, 75.05, 75.5]) {
         const coil = k.mesh(new THREE.TorusGeometry(b.w / 2 - 0.115, 0.115, 8, 26), 'iron', '#c8d2f0');
+        lift(coil, 1.8);
         g.add(put(coil, b.cx, y));
         coil.rotation.set(Math.PI / 2 - 0.16, 0.1, 0);
       }
@@ -226,15 +228,15 @@ export const looks: LookModule = {
       return g;
     },
     pinecone(p, k) {
-      const b = bounds(p), g = group(k.extrude(p.pts, 'iron', { depth: 0.6, bevel: 0.12, crag: 0.2, tint: '#d8a070' }));
+      const b = bounds(p), g = group(lift(k.extrude(p.pts, 'iron', { depth: 0.6, bevel: 0.12, crag: 0.2, tint: '#e8b080' }), 1.6));
       for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
-        const c = k.mesh(new THREE.SphereGeometry(0.11, 6, 4), 'iron', j % 2 ? '#e8b080' : '#b88058');
+        const c = lift(k.mesh(new THREE.SphereGeometry(0.11, 6, 4), 'iron', j % 2 ? '#e8b080' : '#c89068'), 1.7);
         c.scale.set(1, 0.8, 0.5);
         g.add(put(c, b.x0 + 0.24 + i * 0.2 + (j % 2) * 0.08, b.y0 + 0.24 + j * 0.17 - i * 0.02, 0.2));
       }
       return g;
     },
-    coathook: (p, k) => k.extrude(p.pts, 'brass', { depth: 0.12, bevel: 0.03 }),
+    coathook: (p, k) => lift(k.extrude(p.pts, 'brass', { depth: Math.min(0.3, p.depth ?? 0.12), bevel: 0.03 }), 1.4),
   },
 
   decor: {

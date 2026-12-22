@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Decor, Piece, Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule, MaterialName } from '../kit.ts';
+import { lift } from './planes.ts';
 
 type P3 = [number, number, number];
 
@@ -112,19 +113,20 @@ function tileRows(p: Piece, k: ArtKit, depth: number, tint: string, front: numbe
 const SLIDE = ['#ffd24a', '#ff7f6b', '#ffd24a', '#5fc3d9'];
 const FLAGS = ['#e8604c', '#f3c14b', '#4f9fb0', '#f4ead2', '#7fa35a'];
 
-function windowSet(k: ArtKit, w: number, h: number, frame: string, shutter: string | null, lit: boolean, box: boolean, seed: number) {
+/** `far` leaves out what is too small to see on the houses behind. */
+function windowSet(k: ArtKit, w: number, h: number, frame: string, shutter: string | null, lit: boolean, box: boolean, seed: number, far = false) {
   const g = new THREE.Group(), r = k.rand(seed + 40);
   g.add(put(k.block(w, h, 0.05, 'glass', '#ffffff'), 0, 0, 0.015), put(k.block(w - 0.02, h - 0.02, 0.03, 'paint', lit ? '#ffcf7a' : '#42566a'), 0, 0, -0.01));
   for (const s of [-1, 1]) g.add(put(k.block(0.07, h + 0.12, 0.09, 'paint', frame), s * (w / 2 + 0.02), 0, 0.02), put(k.block(w + 0.16, 0.07, s < 0 ? 0.16 : 0.1, 'paint', frame), 0, s * (h / 2 + 0.03), s < 0 ? 0.05 : 0.02));
   g.add(put(k.block(0.035, h, 0.05, 'paint', frame), 0, 0, 0.03), put(k.block(w, 0.035, 0.05, 'paint', frame), 0, h * 0.12, 0.03));
   if (shutter) for (const s of [-1, 1]) {
     const sh = put(k.block(w * 0.48, h + 0.06, 0.05, 'wood', shutter), s * (w * 0.76 + 0.05), (r() - 0.5) * 0.05, 0.03, s * (r() < 0.35 ? 0.09 : 0.01));
-    for (let i = 0; i < 5; i++) sh.add(put(k.block(w * 0.36, 0.03, 0.03, 'wood', dim(shutter, 0.7)), 0, (i / 4 - 0.5) * h * 0.76, 0.03));
+    if (!far) for (let i = 0; i < 5; i++) sh.add(put(k.block(w * 0.36, 0.03, 0.03, 'wood', dim(shutter, 0.7)), 0, (i / 4 - 0.5) * h * 0.76, 0.03));
     g.add(sh);
   }
   if (box) {
     g.add(put(k.block(w + 0.14, 0.15, 0.18, 'wood', '#b98a5e'), 0, -h / 2 - 0.12, 0.12));
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 9; i += far ? 2 : 1) {
       const x = (i / 8 - 0.5) * w * 1.05, y = -h / 2 + 0.02 + r() * 0.07, c = ['#ff8a6b', '#ffd36b', '#ffffff', '#f49ac1'][Math.floor(r() * 4)]!;
       g.add(put(k.boulder(0.07, 0.06, 0.06, 'leaf', { seed: seed + i }), x, y - 0.02, 0.13), put(k.boulder(0.035, 0.03, 0.035, 'cloth', { seed: seed + i + 20, tint: c }), x + (r() - 0.5) * 0.08, y + 0.06, 0.17));
     }
@@ -179,7 +181,7 @@ export const looks: LookModule = {
     },
     'wd-gutter'(p, k) {
       const depth = p.depth ?? 2.2, tint = str(p, 'tint', '#9fc0b4');
-      const body = k.extrude(p.pts, 'iron', { depth, bevel: 0.02, tint }), b = bounds(p.pts), g = group(body);
+      const body = lift(k.extrude(p.pts, 'paint', { depth, bevel: 0.02, tint }), 1.15), b = bounds(p.pts), g = group(body);
       for (let i = 0; i < 3; i++) g.add(put(k.block(0.3, 0.035, 0.05, 'iron', dim(tint, 0.6)), b.cx, b.y0 + 0.03, 0.05 - i * 0.4, 0.06));
       // Drainpipe drops down the wall behind.
       g.add(k.tube([[b.x0 + 0.12, b.y0 + 0.05, -depth * 0.55], [b.x0 - 0.1, b.y0 - 0.25, -depth * 0.55], [b.x0 - 0.3, b.y0 - 0.5, -depth * 0.55], [b.x0 - 0.3, b.y0 - 2.6, -depth * 0.55]], 0.055, 'iron', tint));
@@ -196,16 +198,16 @@ export const looks: LookModule = {
       return group(put(lathe(k, [[rb, 0], [rb, 0.05], [rb * 0.9, 0.07], [rt * 0.98, b.h * 0.72], [rt, b.h * 0.76], [rt, b.h], [rt * 0.72, b.h], [rt * 0.68, b.h * 0.6], [0, b.h * 0.6]], 'brick', str(p, 'tint', '#ffb68a'), 14), b.cx, b.y0));
     },
     'wd-tin'(p, k) {
-      const depth = p.depth ?? 1.8, body = k.extrude(p.pts, 'iron', { depth, bevel: 0.03, tint: '#a8b7b4', seed: p.seed }), g = group(body);
+      const depth = p.depth ?? 1.8, body = lift(k.extrude(p.pts, 'iron', { depth, bevel: 0.03, tint: '#c4d2cf', seed: p.seed }), 1.9), g = group(body);
       for (const e of topEdges(p.pts, 1)) for (let i = 0; i < 11; i++) {
         const z = 0.05 - i * (depth / 12);
-        g.add(k.tube([[e.x, e.y - 0.024, z], [e.x + Math.cos(e.a) * e.len, e.y + Math.sin(e.a) * e.len - 0.024, z]], 0.026, i % 4 === 1 ? 'rust' : 'iron', i % 4 === 1 ? '#e0b090' : '#c4d2cf'));
+        g.add(lift(k.tube([[e.x, e.y - 0.024, z], [e.x + Math.cos(e.a) * e.len, e.y + Math.sin(e.a) * e.len - 0.024, z]], 0.026, i % 4 === 1 ? 'rust' : 'iron', i % 4 === 1 ? '#e0b090' : '#dce8e4'), i % 4 === 1 ? 1.2 : 1.9));
       }
       return g;
     },
     'wd-bin'(p, k) {
       const b = bounds(p.pts), g = new THREE.Group(), r = 0.37, tint = '#b8c4c2';
-      g.add(put(lathe(k, [[0, 0], [r * 0.86, 0], [r * 0.98, b.h * 0.86], [r, b.h * 0.87], [r, b.h * 0.92], [r * 0.6, b.h * 0.985], [0, b.h]], 'iron', tint, 18), b.cx, b.y0));
+      g.add(put(lathe(k, [[0, 0], [r * 0.86, 0], [r * 0.98, b.h * 0.86], [r, b.h * 0.87], [r, b.h * 0.92], [r * 0.6, b.h * 0.985], [0, b.h]], 'paint', '#9fb4b4', 18), b.cx, b.y0));
       for (const y of [0.25, 0.55]) g.add(put(turn(k.mesh(new THREE.TorusGeometry(r * 0.94, 0.018, 5, 18), 'iron', tint), Math.PI / 2), b.cx, b.y0 + b.h * y));
       return g;
     },
@@ -304,7 +306,7 @@ export const looks: LookModule = {
       for (let y = 1; y < h - 0.3; y += 1.7) {
         g.add(put(k.block(w - 0.6, 0.1, 0.07, 'darkwood', '#a08468'), 0, y - 0.62, z));
         const n = Math.max(1, Math.floor(w / 1.25));
-        for (let i = 0; i < n; i++) if (r() < 0.86) g.add(put(windowSet(k, 0.46, 0.66, dim('#fff0d8', 0.75), r() < 0.6 ? dim(['#6f9a94', '#b0644f', '#8c8a5a'][Math.floor(r() * 3)]!, 0.8) : null, r() < num(d, 'lit', 0.3), r() < 0.35, Math.floor(r() * 999)), ((i + 0.5) / n - 0.5) * (w - 0.3), y + 0.2, z));
+        for (let i = 0; i < n; i++) if (r() < 0.86) g.add(put(windowSet(k, 0.46, 0.66, dim('#fff0d8', 0.75), r() < 0.6 ? dim(['#6f9a94', '#b0644f', '#8c8a5a'][Math.floor(r() * 3)]!, 0.8) : null, r() < num(d, 'lit', 0.3), r() < 0.35, Math.floor(r() * 999), true), ((i + 0.5) / n - 0.5) * (w - 0.3), y + 0.2, z));
       }
       const cx = (r() < 0.5 ? -1 : 1) * w * 0.27, cy = h + rise * 0.45;
       g.add(put(k.block(0.5, 1.5, 0.5, 'brick', '#c99a84'), cx, cy + 0.5, -0.3), put(k.block(0.62, 0.1, 0.62, 'plaster', '#b9a894'), cx, cy + 1.25, -0.3));

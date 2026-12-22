@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule, MaterialName } from '../kit.ts';
+import { lift } from './planes.ts';
 import { bounds, cyl, dim, fuse, group, lathe, num, put, recolor, span, spanX, str, turn } from './04-rooftops.ts';
 
 type P3 = [number, number, number];
 
-/** Black lacquer. The kit has no black, so dark wood is pulled down. */
-const LACQUER = '#4a4448';
+/** Worn lacquer. Lighter than a real piano, or it sinks into the dark behind it. */
+const LACQUER = '#9a8078';
 const CHROME = '#d9dfe2';
 const INK = '#3a3430';
 
@@ -68,7 +69,7 @@ export const looks: LookModule = {
       return g;
     },
     'op-leg'(p, k) {
-      const body = k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 0.34, bevel: 0.05, tint: LACQUER }), b = bounds(p.pts), g = group(body);
+      const body = lift(k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 0.34, bevel: 0.05, tint: LACQUER }), 1.6), b = bounds(p.pts), g = group(body);
       for (const x of [b.x0 + 0.16, b.x0 + 0.26, b.x1 - 0.42]) { const y = spanX(p.pts, x)!; g.add(put(k.block(0.045, y[1] - y[0] - 0.02, 0.36, 'gold'), x, (y[0] + y[1]) / 2, 0)); }
       return g;
     },
@@ -77,9 +78,9 @@ export const looks: LookModule = {
       return group(put(face(k, r, 0.1, 'brass', '#ffe2a0', 18), b.cx, b.cy, 0), put(face(k, r * 0.62, 0.13, 'brass', '#c79a4a', 14), b.cx, b.cy, 0), put(face(k, r * 0.2, 0.2, 'iron', undefined, 8), b.cx, b.cy, 0), put(k.block(0.12, 0.07, 0.24, 'brass'), b.cx + r, b.cy, 0));
     },
     'op-lid'(p, k) {
-      const body = k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 1.7, bevel: 0.03, tint: LACQUER, seed: 5 }), g = group(body);
+      const body = lift(k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 1.7, bevel: 0.03, tint: LACQUER, seed: 5 }), 1.7), g = group(body);
       // Gilded edge and the prop that still holds it.
-      g.add(k.tube([[4.3, 45.98, -0.3], [7.86, 49.76, -0.3]], 0.02, 'gold'), k.tube([[4.45, 48.6, -1.0], [6.9, 48.75, -1.0]], 0.05, 'darkwood', '#6a5a58'));
+      g.add(k.tube([[4.45, 48.6, -1.0], [6.9, 48.75, -1.0]], 0.05, 'darkwood', '#6a5a58'));
       return g;
     },
     'op-tuba'(p, k) {
@@ -146,7 +147,7 @@ export const looks: LookModule = {
       return g;
     },
     'op-peg'(p, k) {
-      return k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 0.12, bevel: 0.03, tint: LACQUER });
+      return lift(k.extrude(p.pts, 'darkwood', { depth: p.depth ?? 0.12, bevel: 0.03, tint: LACQUER }), 1.8);
     },
     'op-bow'(p, k) {
       const b = bounds(p.pts), L = b.x0, R = b.x1, g = group(k.extrude(p.pts, 'wood', { depth: p.depth ?? 0.16, bevel: 0.035, tint: '#c87848', seed: 8 }));
@@ -169,7 +170,7 @@ export const looks: LookModule = {
       return g;
     },
     'op-triangle'(p, k) {
-      const body = k.extrude(p.pts, 'paint', { depth: p.depth ?? 0.11, bevel: 0.035, tint: '#f0f6fa' });
+      const body = lift(k.extrude(p.pts, 'paint', { depth: p.depth ?? 0.11, bevel: 0.035, tint: '#f0f6fa' }), 1.35);
       return group(body, k.tube([[3.15, 59.05, 0], [3.1, 59.2, -0.05], [3.15, 59.4, -0.1]], 0.012, 'cloth', '#e0c890'));
     },
     'op-tom'(p, k) {
@@ -182,13 +183,13 @@ export const looks: LookModule = {
       const z: P3[] = [];
       for (let i = 0; i <= 14; i++) { const a = Math.PI * (0.02 + (i / 14) * 0.96); z.push([Math.cos(a) * r, i % 2 ? -h * 0.36 : h * 0.36, Math.sin(a) * r]); }
       for (let i = 0; i < 14; i++) g.add(k.tube([z[i]!, z[i + 1]!], 0.016, 'cloth', '#fff0c8'));
-      g.add(k.tube([[0.2, -h / 2, -0.5], [0.4, -1.4, -1.0], [0.5, -2.6, -1.8]], 0.05, 'iron', CHROME));
+      g.add(lift(k.tube([[0.2, -h / 2, -0.5], [0.4, -1.4, -1.0], [0.5, -2.6, -1.8]], 0.035, 'paint', '#8fa3ad'), 1.1));
       return g;
     },
     'op-desk'(p, k) {
-      const body = k.extrude(p.pts, 'paint', { depth: p.depth ?? 0.9, bevel: 0.015, tint: '#7f97a3' }), g = group(body);
+      const body = lift(k.extrude(p.pts, 'paint', { depth: p.depth ?? 0.9, bevel: 0.015, tint: '#9fb8c4' }), 1.35), g = group(body);
       // The desk's back stands up behind, with the page still on it.
-      const back = put(new THREE.Group(), -0.48, 57.62, -0.62, -0.383);
+      const back = put(new THREE.Group(), -0.42, 57.52, -1.0, -0.383);
       back.add(turn(k.extrude([[-0.68, 0], [0.68, 0], [0.62, 0.72], [0.3, 0.82], [-0.3, 0.82], [-0.62, 0.72]], 'paint', { depth: 0.03, bevel: 0.01, tint: '#6f8793' }), -0.12));
       back.add(turn(put(sheet(k, 0.5, 0.66, 3), -0.27, 0.36, 0.05), -0.12), turn(put(sheet(k, 0.5, 0.66, 5, '#f6e6c4'), 0.26, 0.35, 0.05), -0.12));
       g.add(back);
@@ -198,7 +199,7 @@ export const looks: LookModule = {
       const b = bounds(p.pts), g = group(k.tube([[b.cx, b.y0, 0], [b.cx, b.y1 - 0.02, 0]], b.w / 2, 'paint', '#7f97a3'));
       g.add(put(cyl(k, 0.075, 0.075, 0.16, 'brass', undefined, 10), b.cx, b.cy + 0.4), put(cyl(k, 0.075, 0.075, 0.12, 'brass', undefined, 10), b.cx, b.y0 + 0.3));
       // Tripod feet fold back onto the heap.
-      for (const [x, z] of [[0.55, -1.3], [-0.6, -1.2], [0.1, -1.7]] as const) g.add(k.tube([[b.cx, b.y0 + 0.28, -0.03], [b.cx + x * 0.5, b.y0 - 0.1, z * 0.6], [b.cx + x, b.y0 - 0.75, z]], 0.03, 'iron', '#9fb0b8'));
+      for (const [x, z] of [[0.55, -1.3], [-0.6, -1.2], [0.1, -1.7]] as const) g.add(lift(k.tube([[b.cx, b.y0 + 0.28, -0.03], [b.cx + x * 0.5, b.y0 - 0.1, z * 0.6], [b.cx + x, b.y0 - 0.75, z]], 0.024, 'paint', '#7f97a3'), 1.1));
       return g;
     },
     'op-loft'(p, k) {

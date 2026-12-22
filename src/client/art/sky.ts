@@ -87,7 +87,10 @@ void main() {
 
   /** A painted, already blurred silhouette standing at its true distance, so parallax comes free. */
   private layer(l: Backdrop, uniforms: Record<string, THREE.IUniform>) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(l.w, l.h), new THREE.ShaderMaterial({
+    // Each one carries on down into mist, or its cut edge shows from high up the climb.
+    const skirt = l.skirt ?? 0, plane = new THREE.PlaneGeometry(l.w, l.h + skirt), uv = plane.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) * (l.h + skirt) - skirt) / l.h);
+    const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({
       uniforms: { ...uniforms, uMap: { value: l.map }, uFar: { value: l.far }, uBase: { value: l.y }, uTall: { value: l.h } },
       transparent: true, depthWrite: false, premultipliedAlpha: true,
       vertexShader: 'varying vec2 vUv2; varying float vY; void main() { vUv2 = uv; vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -106,13 +109,14 @@ void main() {
   c += uSunCol * k.r * k.r * 0.16;
   // Mist pools at the foot.
   c = mix(c, air, (1.0 - smoothstep(0.0, 0.4, (vY - uBase) / uTall)) * 0.45);
+  c = mix(c, air, smoothstep(0.0, 9.0, uBase - vY));
   c += vec3(1.0, 0.62, 0.25) * k.g * (0.1 + 1.7 * uNight);
   gl_FragColor = vec4(c, 1.0);
   ${TONE}
   gl_FragColor *= t.a;
 }`,
     }));
-    m.position.set(l.x, l.y + l.h / 2, l.z);
+    m.position.set(l.x, l.y + (l.h - skirt) / 2, l.z);
     m.renderOrder = -200 + l.z * 0.1;
     m.updateMatrixWorld();
     m.matrixAutoUpdate = false;
@@ -173,7 +177,7 @@ const BANKS: Bank[] = [
   { x: 0, y: 63, z: -46, w: 170, h: 13, dense: 0.6 }, { x: 0, y: 66, z: -80, w: 260, h: 20, dense: 0.85 }, { x: 0, y: 70, z: -135, w: 380, h: 28, dense: 0.95 }, { x: 0, y: 76, z: -215, w: 560, h: 40, dense: 1 },
 ];
 
-interface Backdrop { map: THREE.Texture; x: number; y: number; z: number; w: number; h: number; far: number }
+interface Backdrop { map: THREE.Texture; x: number; y: number; z: number; w: number; h: number; far: number; skirt?: number }
 
 /** Red is shading, green is lamplight, alpha is the shape. */
 type Pen = CanvasRenderingContext2D;
@@ -244,11 +248,11 @@ function backdrops(): Backdrop[] {
     c.fillStyle = LAMP; c.fillRect(314, 100, 6, 7);
   }) });
   // The heap itself, seen small across the valley, with everything still to come standing on it.
-  out.push({ x: -31, y: -4, z: -112, w: 58, h: 70, far: 0.3, map: picture(768, 820, 1.5, (c) => { c.translate(-170, 0); landmarks(c); }) });
+  out.push({ x: -31, y: -4, z: -112, w: 58, h: 70, far: 0.3, skirt: 45, map: picture(768, 820, 1.5, (c) => { c.translate(-170, 0); landmarks(c); }) });
   // Low enough that the start still has sky, far enough that they sink slowly through the whole climb.
-  out.push({ x: 82, y: -8, z: -126, w: 150, h: 46, far: 0.4, map: picture(512, 200, 1.6, (c) => range(c, 512, 200, 8, 0.2, 1.2, [[0.3, 0.6, 0.3], [0.66, 0.95, 0.36], [0.95, 0.6, 0.3]])) });
-  out.push({ x: 0, y: -26, z: -235, w: 460, h: 88, far: 0.5, map: picture(1024, 256, 1.6, (c) => range(c, 1024, 256, 17, 0.36, 0.9, [[0.08, 0.72, 0.16], [0.24, 0.6, 0.18], [0.4, 0.86, 0.16], [0.56, 0.62, 0.14], [0.7, 0.8, 0.17], [0.9, 0.95, 0.2]])) });
-  out.push({ x: 0, y: -70, z: -610, w: 1250, h: 182, far: 0.66, map: picture(1024, 256, 1.5, (c) => range(c, 1024, 256, 23, 0.42, 0.6, [[0.05, 0.78, 0.13], [0.2, 0.7, 0.13], [0.335, 0.97, 0.15], [0.45, 0.74, 0.1], [0.575, 0.86, 0.13], [0.72, 0.72, 0.13], [0.88, 0.92, 0.15]])) });
+  out.push({ x: 82, y: -8, z: -126, w: 150, h: 46, far: 0.4, skirt: 45, map: picture(512, 200, 1.6, (c) => range(c, 512, 200, 8, 0.2, 1.2, [[0.3, 0.6, 0.3], [0.66, 0.95, 0.36], [0.95, 0.6, 0.3]])) });
+  out.push({ x: 0, y: -26, z: -235, w: 460, h: 88, far: 0.5, skirt: 70, map: picture(1024, 256, 1.6, (c) => range(c, 1024, 256, 17, 0.36, 0.9, [[0.08, 0.72, 0.16], [0.24, 0.6, 0.18], [0.4, 0.86, 0.16], [0.56, 0.62, 0.14], [0.7, 0.8, 0.17], [0.9, 0.95, 0.2]])) });
+  out.push({ x: 0, y: -70, z: -610, w: 1250, h: 182, far: 0.66, skirt: 70, map: picture(1024, 256, 1.5, (c) => range(c, 1024, 256, 23, 0.42, 0.6, [[0.05, 0.78, 0.13], [0.2, 0.7, 0.13], [0.335, 0.97, 0.15], [0.45, 0.74, 0.1], [0.575, 0.86, 0.13], [0.72, 0.72, 0.13], [0.88, 0.92, 0.15]])) });
   return out;
 }
 

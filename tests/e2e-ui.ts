@@ -7,12 +7,12 @@
  *   node tests/e2e-ui.ts --only share       remakes public/share.jpg, the picture shown with a shared link
  *
  * Each part takes well under a minute unless the machine is busy, and they can run separately.
- * Needs the dev server on http://localhost:4311. Pictures go to .artifacts/ui.
+ * Uses the dev server on http://localhost:4311 unless --url names another, such as a production build.
+ * Pictures go to .artifacts/ui.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
 import type { TestHandle } from '../src/client/main.ts';
-import type { UI } from '../src/client/ui/ui.ts';
 
 const args = process.argv.slice(2);
 const opt = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1]! : d; };
@@ -35,7 +35,7 @@ const began = performance.now();
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-type Win = Window & { __climb: TestHandle; __ui: UI; __draw: number };
+type Win = Window & { __climb: TestHandle; __ui: TestHandle['ui']; __draw: number };
 
 async function open(size: [number, number], o: { save?: number; path?: string; hinted?: boolean; timer?: boolean; init?: () => void } = {}) {
   const touch = Math.min(...size) < 500;
@@ -63,12 +63,10 @@ async function open(size: [number, number], o: { save?: number; path?: string; h
 async function ready(page: Page) {
   await page.waitForFunction(() => '__climb' in window, undefined, { timeout: 25_000 });
   await page.evaluate(async () => {
-    const file = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\/ui\/ui\.ts/.test(n))!;
-    const m = (await import(/* @vite-ignore */ file)) as { UI: typeof UI };
-    const hud = m.UI.prototype.hud;
-    m.UI.prototype.hud = function (d) { (window as unknown as Win).__ui = this; hud.call(this, d); };
+    const w = window as unknown as Win, { stage, ui } = w.__climb, render = stage.render.bind(stage), hud = ui.hud.bind(ui);
+    // Known only once the game has drawn a frame of its own.
+    ui.hud = (d) => { w.__ui = ui; hud(d); };
     // Drawing the mountain in software is slow, so only do it when a picture asks for a frame.
-    const w = window as unknown as Win, { stage } = w.__climb, render = stage.render.bind(stage);
     stage.render = () => { if (w.__draw > 0) { w.__draw--; render(); } };
     await document.fonts.ready;
   });

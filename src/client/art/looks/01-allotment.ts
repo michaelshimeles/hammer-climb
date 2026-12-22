@@ -244,8 +244,8 @@ export const looks: LookModule = {
       }
       // Half lid, and a carrying handle folded away behind.
       const [x0, x1] = spanAt(p.pts, b.y1 - 0.08), cx = (x0 + x1) / 2, rr = (x1 - x0) / 2;
-      out.add(k.tube([[cx - rr * 0.8, b.y1 - 0.12, -0.35], [cx - rr * 0.72, b.y1 + 0.42, -0.75], [cx, b.y1 + 0.66, -0.92], [cx + rr * 0.72, b.y1 + 0.4, -0.75], [cx + rr * 0.8, b.y1 - 0.12, -0.35]], 0.045, 'paint', CAN));
-      out.add(k.tube([[cx - rr * 0.36, b.y1 + 0.585, -0.86], [cx, b.y1 + 0.665, -0.92], [cx + rr * 0.36, b.y1 + 0.575, -0.86]], 0.066, 'wood', '#e6cfa6'));
+      out.add(k.tube([[cx - rr * 0.8, b.y1 - 0.12, -0.35], [cx - rr * 0.72, b.y1 + 0.2, -0.85], [cx, b.y1 + 0.34, -1.1], [cx + rr * 0.72, b.y1 + 0.18, -0.85], [cx + rr * 0.8, b.y1 - 0.12, -0.35]], 0.04, 'iron', '#a89088'));
+      out.add(k.tube([[cx - rr * 0.36, b.y1 + 0.3, -1.03], [cx, b.y1 + 0.345, -1.1], [cx + rr * 0.36, b.y1 + 0.29, -1.03]], 0.058, 'wood', '#b8a07c'));
       // Painted sunflower, faded.
       const [f0, f1] = spanAt(p.pts, b.y0 + 0.84), f = put(new THREE.Group(), cx - 0.02, b.y0 + 0.86, ((f1 - f0) / 2) * 0.86 + 0.012);
       for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2, petal = k.mesh(new THREE.CircleGeometry(0.075, 7), 'plaster', '#ffd36a'); petal.scale.set(1.35, 0.62, 1); f.add(put(petal, Math.cos(a) * 0.17, Math.sin(a) * 0.17, -0.0135 * Math.abs(Math.cos(a)) - 0.01, a)); }

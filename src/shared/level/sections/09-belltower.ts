@@ -22,7 +22,7 @@ export const section: Section = {
     poly('tower-keep', [1.55, 105.0, 2.3, 105.0, 2.35, 113.4, -3.0, 113.4, -3.0, 108.2, -2.2, 108.2, -1.8, 108.7, -0.9, 109.0, 0.1, 108.9, 1.0, 108.3, 1.5, 107.2], { look: 'masonry', depth: 3, seed: 106 }),
 
     // Broken stair, then the left-hand wall and window.
-    poly('tower-stair', [0.55, 103.0, 0.55, 103.3, 0.15, 103.3, 0.15, 103.62, -0.25, 103.62, -0.25, 103.94, -0.65, 103.94, -0.65, 104.26, -1.1, 104.26, -1.1, 103.9, -0.5, 103.3, 0.1, 102.9], { look: 'dressed', depth: 1.8, seed: 107 }),
+    poly('tower-stair', [0.55, 102.7, 0.55, 103.0, 0.15, 103.0, 0.15, 103.32, -0.25, 103.32, -0.25, 103.64, -0.65, 103.64, -0.65, 103.96, -1.1, 103.96, -1.1, 103.6, -0.5, 103.0, 0.1, 102.6], { look: 'dressed', depth: 1.8, seed: 107 }),
     poly('tower-wall-left', [-3.0, 101.2, -2.25, 101.2, -2.25, 105.75, -3.0, 105.75], { look: 'masonry', depth: 3, seed: 108 }),
     poly('tower-sill-left', [-3.15, 105.7, -2.1, 105.7, -2.1, 105.95, -3.15, 105.95], { look: 'dressed', depth: 3.2, seed: 109 }),
 
@@ -31,13 +31,17 @@ export const section: Section = {
 
     // Outside, over the drop.
     poly('tower-gargoyle-low', [-2.95, 105.0, -2.95, 105.72, -4.4, 105.66, -4.65, 105.9, -4.75, 106.15, -4.95, 105.95, -5.35, 105.8, -5.4, 105.55, -5.05, 105.45, -4.4, 105.2, -3.6, 104.9], { look: 'gargoyle', depth: 0.7, seed: 110 }),
-    bar('tower-scaffold-low', -6.1, 108.1, -4.5, 108.24, 0.14, { depth: 1.2, seed: 111 }),
-    poly('tower-string-course', [-3.3, 109.05, -2.95, 108.95, -2.95, 109.3, -3.3, 109.25], { look: 'dressed', depth: 3.2, seed: 112 }),
-    poly('tower-gargoyle-high', [-2.95, 109.75, -2.95, 110.42, -4.0, 110.38, -4.2, 110.62, -4.35, 110.82, -4.5, 110.62, -4.9, 110.5, -4.95, 110.25, -4.6, 110.15, -4.0, 109.95, -3.5, 109.65], { look: 'gargoyle', depth: 0.7, seed: 113 }),
-    bar('tower-scaffold-high', -6.35, 112.3, -4.8, 112.42, 0.14, { depth: 1.2, seed: 114 }),
+    bar('tower-scaffold-low', -6.1, 107.85, -4.5, 107.99, 0.14, { depth: 1.2, seed: 111 }),
+    poly('tower-string-course', [-3.3, 108.8, -2.95, 108.7, -2.95, 109.05, -3.3, 109.0], { look: 'dressed', depth: 3.2, seed: 112 }),
+    poly('tower-gargoyle-high', [-2.95, 109.5, -2.95, 110.17, -3.85, 110.13, -4.02, 110.37, -4.15, 110.57, -4.3, 110.37, -4.68, 110.25, -4.73, 110.0, -4.42, 109.9, -3.88, 109.7, -3.45, 109.4], { look: 'gargoyle', depth: 0.7, seed: 113 }),
+    bar('tower-scaffold-high', -6.35, 112.15, -4.8, 112.27, 0.14, { depth: 1.2, seed: 114 }),
 
-    bar('tower-toeboard-low', -6.02, 108.12, -5.99, 108.31, 0.07, { depth: 1.1, seed: 121 }),
-    bar('tower-toeboard-high', -6.27, 112.32, -6.24, 112.5, 0.07, { depth: 1.1, seed: 122 }),
+    // The lowest board catches a slip off the scaffold. A wild swing still clears it, and then it is a long way down.
+    bar('tower-scaffold-foot', -7.6, 104.65, -5.55, 104.45, 0.14, { depth: 1.2, seed: 126 }),
+    // An upright outside the low boards. It catches a slow swing. A fast or high one still goes over.
+    bar('tower-upright', -6.42, 107.2, -6.41, 108.85, 0.11, { look: 'plank', depth: 0.11, seed: 127 }),
+    bar('tower-toeboard-low', -6.04, 107.87, -5.99, 108.27, 0.07, { depth: 1.1, seed: 121 }),
+    bar('tower-toeboard-high', -6.27, 112.17, -6.24, 112.4, 0.07, { depth: 1.1, seed: 122 }),
     // A timber stub for the bold: hook it from the high gargoyle and skip the last board.
     poly('tower-putlog', [-3.42, 112.22, -2.95, 112.18, -2.95, 112.36, -3.4, 112.4], { look: 'plank', surface: 'wood', depth: 0.3, seed: 123 }),
     poly('tower-corbel', [-3.0, 112.95, -2.95, 113.38, -3.36, 113.62, -3.3, 113.4, -3.16, 113.2], { look: 'dressed', depth: 0.7, seed: 124 }),
@@ -64,15 +68,20 @@ export const section: Section = {
     decor('pottedplant', 1.75, 102.8, { z: -1.1, seed: 5, opts: { pot: '#7ad0c8' } }),
 
     // Scaffold frame. It stands behind the boards, clear of the climb.
-    decor('pole', -5.95, 105.3, { z: -0.75, opts: { height: 9.4, lash: 2.7 } }),
-    decor('pole', -4.72, 105.9, { z: -0.75, opts: { height: 7.6, lash: 2.25 } }),
+    decor('pole', -5.95, 103.9, { z: -0.75, opts: { height: 10.8, lash: 3.85 } }),
+    decor('pole', -7.3, 103.9, { z: -0.75, opts: { height: 3.3, lash: 0.6 } }),
+    decor('pole', -5.7, 104.35, { z: -0.7, rot: 1.57, opts: { height: 1.8 } }),
+    decor('pole', -7.3, 106.9, { z: -0.85, rot: -0.82, opts: { height: 1.95 } }),
+    decor('pole', -5.8, 107.5, { z: -0.6, rot: 1.57, opts: { height: 0.8 } }),
+    decor('pole', -5.8, 108.65, { z: -0.6, rot: 1.57, opts: { height: 0.8 } }),
+    decor('pole', -4.72, 105.9, { z: -0.75, opts: { height: 7.6, lash: 2.0 } }),
     decor('pole', -5.95, 105.6, { z: -0.95, rot: -0.36, opts: { height: 3.2 } }),
     decor('pole', -4.72, 109.4, { z: -0.95, rot: 0.38, opts: { height: 3.3 } }),
-    decor('pole', -2.9, 108.0, { z: -0.7, rot: 1.57, opts: { height: 3.3 } }),
-    decor('pole', -2.9, 112.2, { z: -0.7, rot: 1.57, opts: { height: 3.4 } }),
+    decor('pole', -2.9, 107.75, { z: -0.7, rot: 1.57, opts: { height: 3.3 } }),
+    decor('pole', -2.9, 112.05, { z: -0.7, rot: 1.57, opts: { height: 3.4 } }),
     decor('streamer', -6.05, 114.6, { z: -0.7, seed: 1, opts: { length: 1.7, tint: '#ff8a5c' } }),
     decor('streamer', -4.75, 113.4, { z: -0.7, seed: 2, opts: { length: 1.2, tint: '#ffd27a' } }),
-    decor('bucket', -5.75, 108.2, { z: -0.35 }),
+    decor('bucket', -5.75, 107.95, { z: -0.35 }),
     decor('hanglantern', -5.0, 112.3, { z: -0.35, opts: { length: 0.4 } }),
 
     // Face of the keep.
@@ -107,16 +116,16 @@ export const section: Section = {
     rest(A[0], A[1]),
     at(2.9, 102.0),
     rest(2.0, 103.22, 0.5),
-    rest(-0.8, 104.68, 0.5),
+    rest(-0.8, 104.38, 0.5),
     at(-1.7, 105.8),
     rest(-2.7, 106.37, 0.5),
     rest(-3.8, 106.12, 0.5),
-    at(-4.3, 107.8),
-    rest(-5.2, 108.62, 0.5),
-    at(-5.1, 110.2),
-    at(-3.6, 110.82),
+    at(-4.1, 107.6),
+    rest(-5.2, 108.37, 0.5),
+    at(-5.2, 110.0),
+    rest(-3.95, 110.59, 0.7),
     at(-4.2, 112.1),
-    rest(-5.4, 112.86, 0.5),
+    rest(-5.4, 112.71, 0.5),
     at(-3.6, 113.9),
     at(-2.3, 114.42),
     rest(B[0], B[1]),

@@ -85,20 +85,38 @@ async function tape() {
     kept.legs.push(leg); history.push(t); resume = sim.getState();
   }
   console.log(`kept ${kept.legs.length}/${legs.length} legs`);
-  for (let i = kept.legs.length; i < legs.length && wall() < budget; i++) {
-    const jobs = Array.from({ length: Math.max(seeds, 6) }, (_, k): Job => ({ pieces: LEVEL.pieces, route: legs[i]!, start: resume, seed: 100 + k, patience: 14, wallLimit: limit }));
+  let fails = 0, seedBase = 100;
+  while (kept.legs.length < legs.length && wall() < budget && fails < 12) {
+    const i = kept.legs.length;
+    seedBase += 10;
+    const jobs = Array.from({ length: Math.max(seeds, 6) }, (_, k): Job => ({ pieces: LEVEL.pieces, route: legs[i]!, start: resume, seed: seedBase + k, patience: 14, wallLimit: limit }));
     const [r] = await runGroups([jobs]);
-    if (!r!.ok) { console.log(`leg ${i} STUCK at waypoint ${r!.next}/${legs[i]!.length - 1}`); process.exitCode = 1; break; }
     // Rebuild from the very start so the recording never depends on a teleport.
     const replay = new Sim({ pieces: LEVEL.pieces, spawn: LEVEL.spawn, bellId: LEVEL.bellId });
-    for (const t of [...history, r!.tape]) for (const [x, y] of t) replay.step(x * METRES_PER_PIXEL, -y * METRES_PER_PIXEL);
-    const end = replay.getState(), w = legs[i]!.at(-1)!;
-    if (!reached(end, w)) { console.log(`leg ${i} drifted on replay, retrying with new seeds`); process.exitCode = 1; break; }
-    history.push(r!.tape); resume = end;
-    kept.legs.push({ to: [w.x, w.y], ticks: encode(r!.tape) });
+    const run = (ts: Tape[]) => { for (const t of ts) for (const [x, y] of t) replay.step(x * METRES_PER_PIXEL, -y * METRES_PER_PIXEL); return replay.getState(); };
+    const w = legs[i]!.at(-1)!;
+    // Let the pot settle before the next leg, so legs hand over at rest and saves look natural.
+    const settled: Tape = r?.ok ? [...r.tape, ...Array.from({ length: 40 }, (): [number, number] => [0, 0])] : [];
+    const end = run([...history, settled]);
+    if (!r?.ok || !reached(end, w)) {
+      fails++;
+      console.log(`leg ${i} ${r?.ok ? 'did not stay put' : `stuck at waypoint ${r?.next}/${legs[i]!.length - 1}`}, try ${fails}  [${wall().toFixed(0)}s]`);
+      // Twice in a row from the same spot: the starting position is probably poor, so redo the leg before it.
+      if (fails % 2 === 0 && history.length) {
+        history.pop(); kept.legs.pop();
+        const back = new Sim({ pieces: LEVEL.pieces, spawn: LEVEL.spawn, bellId: LEVEL.bellId });
+        for (const t of history) for (const [x, y] of t) back.step(x * METRES_PER_PIXEL, -y * METRES_PER_PIXEL);
+        resume = back.getState();
+      }
+      continue;
+    }
+    fails = 0;
+    history.push(settled); resume = end;
+    kept.legs.push({ to: [w.x, w.y], ticks: encode(settled) });
     writeFileSync(TAPE, JSON.stringify(kept));
-    console.log(`leg ${i} OK ${r!.seconds.toFixed(1)}s of play, now at ${end.y.toFixed(1)} m  [${wall().toFixed(0)}s]`);
+    console.log(`leg ${i} OK ${(settled.length / 120).toFixed(1)}s of play, now at ${end.y.toFixed(1)} m  [${wall().toFixed(0)}s]`);
   }
+  if (kept.legs.length < legs.length) process.exitCode = 1;
   console.log(`${kept.legs.length}/${legs.length} legs, ${(history.reduce((n, t) => n + t.length, 0) / 120).toFixed(0)}s of play`);
 }
 

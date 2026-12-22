@@ -1,7 +1,7 @@
 import { h, s } from './dom.ts';
 
 let uid = 0;
-const POT = 'M9 4H31Q33 4 33 6.5 33 9 30.5 10C34.5 13 37.5 20 37.5 26 37.5 34 33 39 28 41H12C7 39 2.5 34 2.5 26 2.5 20 5.5 13 9.5 10 7 9 7 6.5 7 4 9 4Z';
+const POT = 'M9 4H31Q33 4 33 6.5 33 9 30.5 10C34.5 13 37.5 20 37.5 26 37.5 34 33 39 28 41H12C7 39 2.5 34 2.5 26 2.5 20 5.5 13 9.5 10Q7 9 7 6.5 7 4 9 4Z';
 const POT_CRACK = 'M25 10l-4 6 5 5-5 6 4 5-2 9M26 21l5 1.5 3-2M21 27l-6 1.5';
 
 /** A glazed pot with a gold repair, in any glaze colour. Decorative, so hidden from screen readers. */

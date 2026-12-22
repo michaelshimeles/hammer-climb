@@ -52,7 +52,7 @@ function slats(p: Piece, k: ArtKit) {
     out.add(m);
   }
   for (const x of [b.x0 + 0.2, b.x1 - 0.2]) {
-    out.add(rusted(k.tube([[x, b.y0 - 0.02, -0.12], [x, b.y0 - 0.12, -d * 0.4], [x, b.y0 - 0.42, -d * 0.8], [x, b.y0 - 0.6, -d - 0.25]], 0.028, 'paint', FAR_IRON), 0.95));
+    out.add(rusted(k.tube([[x, b.y0 - 0.02, -0.35], [x, b.y0 - 0.06, -d * 0.6], [x, b.y0 - 0.2, -d], [x, b.y0 - 0.28, -d - 0.7]], 0.028, 'paint', FAR_IRON), 0.95));
     out.add(rusted(put(k.block(0.07, 0.05, d, 'paint', IRONWORK), x, b.y0 - 0.02, -d / 2 + 0.02)));
   }
   return out;
@@ -94,7 +94,7 @@ export const looks: LookModule = {
         out.add(f);
       }
       // It hangs off the old frame on two arms.
-      for (const x of [b.x0 + 0.4, b.x1 - 0.3]) out.add(rusted(k.tube([[x, b.y0 + 0.05, -0.3], [x, b.y0 - 0.35, -0.7], [x + 0.15, b.y0 - 0.9, -1.4], [x + 0.5, b.y0 - 1.2, -2]], 0.035, 'paint', FAR_IRON), 0.95));
+      for (const x of [b.x0 + 0.4, b.x1 - 0.3]) out.add(rusted(k.tube([[x, b.y0 + 0.05, -0.3], [x + 0.05, b.y0 - 0.08, -0.7], [x + 0.2, b.y0 - 0.22, -1.4], [x + 0.5, b.y0 - 0.3, -2]], 0.035, 'paint', FAR_IRON), 0.95));
       return out;
     },
 
@@ -148,7 +148,7 @@ export const looks: LookModule = {
       const out = new THREE.Group(), r = k.rand(d.seed ?? 1), h = 4.4, pts: P3[] = [];
       for (let i = 0; i <= 9; i++) { const t = i / 9; pts.push([Math.sin(t * 1.8) * 0.55, t * h, Math.sin(t * 3) * 0.1]); }
       out.add(k.tube(pts, 0.13, 'bark', '#e0c9a8'));
-      for (let i = 1; i < 26; i++) { const t = i / 26, x = Math.sin(t * 1.8) * 0.55, ring = put(k.mesh(new THREE.TorusGeometry(0.135, 0.018, 5, 12), 'bark', '#b99f80'), x, t * h, Math.sin(t * 3) * 0.1, 0, 0, Math.PI / 2 - 0.2); out.add(ring); }
+      for (let i = 1; i < 26; i++) { const t = i / 26, x = Math.sin(t * 1.8) * 0.55, ring = put(k.mesh(new THREE.TorusGeometry(0.135, 0.018, 4, 8), 'bark', '#b99f80'), x, t * h, Math.sin(t * 3) * 0.1, 0, 0, Math.PI / 2 - 0.2); out.add(ring); }
       const top: P3 = pts.at(-1)!, list: number[][] = [], fresh: number[][] = [];
       for (let i = 0; i < 13; i++) {
         const a = (i / 13) * Math.PI * 2 + r() * 0.3, len = 1.5 + r() * 0.7, alive = i % 4 === 0, spine: P3[] = [];

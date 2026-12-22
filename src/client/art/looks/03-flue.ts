@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Vec2 } from '../../../shared/types.ts';
 import type { ArtKit, LookModule } from '../kit.ts';
 import { type P3, barOf, box2, group, leaves, put, revolve, rod, shade, spanAt } from './01-allotment.ts';
+import { slab } from './planes.ts';
 
 const SOOT = new THREE.Color('#3f3430');
 /** Fire marks: dark low down where the ware was stacked, pale and pink where the draught ran. */
@@ -50,7 +51,8 @@ export const looks: LookModule = {
     /** Pale firebrick. Everything this colour in the shaft is solid, and nothing else is. */
     'kiln-brick'(p, k) {
       const body = k.extrude(p.pts, 'plaster', { depth: p.depth ?? 0.5, bevel: 0.035, crag: 0.18, seed: p.seed, tint: ['#fff0cc', '#fbe2b6', '#fff4d8'][(p.seed ?? 0) % 3], cover: 'moss', coverAmount: 0 });
-      return group(shade(body, (x, y, z) => 0.92 + 0.1 * wob(x * 2, y * 2, z)));
+      const lit = box2(p.pts).cx < 20.3 && box2(p.pts).cy > 23 ? 1.9 : 1.12;
+      return group(shade(body, (x, y, z) => lit * (0.94 + 0.08 * wob(x * 2, y * 2, z))));
     },
 
     'flue-rung'(p, k) {
@@ -59,10 +61,11 @@ export const looks: LookModule = {
     },
 
     'kiln-floor'(p, k) {
-      const body = k.extrude(p.pts, 'brick', { depth: p.depth ?? 4.4, bevel: 0.06, seed: p.seed, tint: '#d8b49e', cover: 'moss', coverAmount: 0 }), r = k.rand(p.seed ?? 1), b = box2(p.pts), z = k.frontOf(body), out = group(body);
+      const body = slab(k, p.pts, 1.1, 3.2, 'brick', '#e8c4ac'), r = k.rand(p.seed ?? 1), b = box2(p.pts), z = k.frontOf(body), out = group(body);
+      body.userData.cover = { material: 'moss', amount: 0 };
       // Stone footing under the bricks, and rubble that has crept over the front edge.
       out.add(put(k.extrude([[17.12, 20.3], [23.6, 20.3], [23.6, 20.52], [17.02, 20.56]], 'sandstone', { depth: 0.3, bevel: 0.05, crag: 0.5, seed: 9 }), 0, 0, z));
-      for (let i = 0; i < 12; i++) out.add(put(k.block(0.24, 0.08, 0.12, 'brick', BRICKS[i % 5]!), b.x0 + 0.5 + r() * (b.w - 1), b.y1 - 0.02, 0.55 + r() * 0.7, (r() - 0.5) * 0.15, r() * 3));
+      for (let i = 0; i < 12; i++) { const zed = 0.45 + r() * 0.5; out.add(put(k.block(0.24, 0.08, 0.12, 'brick', BRICKS[i % 5]!), b.x0 + 0.5 + r() * (b.w - 1), b.y1 + 0.02 - zed * 0.185, zed, (r() - 0.5) * 0.15, r() * 3)); }
       return out;
     },
 
@@ -129,11 +132,12 @@ export const looks: LookModule = {
 
     /** Daylight falling down the shaft. Placed at 0, 0. */
     'light-shaft'() {
-      const pos: number[] = [], col: number[] = [], top = 34.6, foot = 23.6, cols = 12, rows = 8;
-      for (const [x0, w, z, strength] of [[20.0, 2.1, -0.75, 0.13], [20.6, 1.5, -0.55, 0.1], [20.3, 1.0, -0.95, 0.09]] as const) {
+      const pos: number[] = [], col: number[] = [], top = 34.5, foot = 23.6, cols = 14, rows = 10;
+      // Shallower than the far wall is anywhere, or the wall cuts the beams into hard shapes.
+      for (const [mid, w, z, strength] of [[21.2, 1.5, -0.4, 0.13], [21.35, 0.9, -0.5, 0.1], [21.0, 0.7, -0.45, 0.07]] as const) {
         const at = (i: number, j: number) => {
-          const u = i / cols, v = j / rows, y = top + (foot - top) * v, glow = Math.sin(Math.PI * u) ** 2 * strength * (1 - v) ** 1.4 * Math.min(1, v * 6 + 0.15) * (0.8 + 0.2 * Math.sin(u * 17));
-          pos.push(x0 + w * u - (top - y) * 0.13, y, z);
+          const u = i / cols, v = j / rows, y = top + (foot - top) * v, glow = Math.sin(Math.PI * u) ** 3 * strength * (1 - v) ** 1.4 * Math.min(1, v * 3);
+          pos.push(mid + w * (u - 0.5) - (top - y) * 0.1, y, z);
           col.push(glow, 0.86 * glow, 0.6 * glow);
         };
         for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) at(i + a, j + b);

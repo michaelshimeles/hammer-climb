@@ -64,7 +64,7 @@ const pieces: Piece[] = [
   poly('rooftops-b-wall', [9.2, 35.6, 10.1, 34.6, 11.5, 33.0, 11.5, 39.86, 10.6, 40.5, 9.2, 40.35], { look: 'wd-house', surface: 'brick', depth: 1.7, seed: 5, opts: { wall: '#fff0cc', trim: '#b0644f', brace: false } }),
   poly('rooftops-b-awning', [11.5, 37.84, 12.58, 37.4, 12.6, 37.2, 12.76, 37.2, 12.8, 37.55, 11.5, 38.06], { look: 'wd-awning', surface: 'fabric', depth: 1.1 }),
   poly('rooftops-b-roof', [11.9, 39.8, 11.9, 40.0, 10.9, 40.7, 10.25, 40.76, 8.95, 40.46, 8.95, 40.26, 10.3, 40.5, 11.4, 39.85], { look: 'wd-tiles', depth: 2.1, seed: 6, opts: { tile: '#c9b0b0' } }),
-  poly('rooftops-b-gutter', [11.8, 39.74, 12.18, 39.78, 12.3, 40.18, 12.2, 40.2, 12.1, 39.98, 11.8, 39.98], { look: 'wd-gutter', surface: 'metal', depth: 1.1 }),
+  poly('rooftops-b-gutter', [11.8, 39.74, 12.07, 39.78, 12.19, 40.18, 12.09, 40.2, 11.99, 39.98, 11.8, 39.98], { look: 'wd-gutter', surface: 'metal', depth: 1.1 }),
   poly('rooftops-b-stack', [10.28, 40.6, 10.93, 40.55, 10.95, 41.2, 10.26, 41.24], { look: 'wd-stack', surface: 'brick', depth: 0.9, seed: 7 }),
   poly('rooftops-b-pot1', [10.29, 41.22, 10.59, 41.21, 10.55, 41.82, 10.33, 41.82], { look: 'wd-chimneypot', surface: 'brick', depth: 0.3 }),
   poly('rooftops-b-pot2', [10.63, 41.21, 10.92, 41.2, 10.87, 41.55, 10.67, 41.55], { look: 'wd-chimneypot', surface: 'brick', depth: 0.3 }),
@@ -77,17 +77,29 @@ const pieces: Piece[] = [
   poly('rooftops-shirt', [5.32, 42.62, 5.3, 42.82, 5.18, 42.9, 4.62, 43.1, 4.5, 43.06, 4.02, 42.5, 4.18, 42.32, 4.5, 42.58, 4.46, 41.56, 5.24, 41.5, 5.3, 42.28, 5.56, 42.02, 5.74, 42.16], { look: 'wd-laundry', surface: 'fabric', depth: 0.3, seed: 9, opts: { kind: 'shirt', tint: '#ffffff' } }),
   poly('rooftops-pole', [3.62, 42.6, 3.8, 42.6, 3.78, 43.76, 3.62, 43.76], { look: 'wd-post', surface: 'wood', depth: 0.18 }),
 
+  // A tin roof across the gap. A slip on the line costs the last few hooks, not the whole mountain.
+  poly('rooftops-gap-tin', [3.3, 38.3, 9.3, 37.95, 9.3, 38.2, 3.3, 38.55], { look: 'wd-tin', surface: 'metal', depth: 1.8, seed: 14 }),
+
   // The playground on the last roof. The way on goes up and round the balcony, over the mouth of the slide.
   poly('rooftops-c-wall', [0.95, 40.7, 2.2, 39.6, 3.6, 40.1, 3.72, 42.45, 0.75, 42.45], { look: 'wd-house', surface: 'brick', depth: 1.7, seed: 10, opts: { wall: '#cfe6da', trim: '#e6b85a', brace: false } }),
   poly('rooftops-c-terrace', [0.6, 42.42, 3.95, 42.42, 3.95, 42.7, 0.6, 42.7], { look: 'wd-coping', depth: 2 }),
-  poly('rooftops-deck', [0.36, 42.68, 1.62, 42.68, 1.6, 43.62, 0.36, 43.62], { look: 'wd-playdeck', surface: 'wood', depth: 1.3 }),
-  chute('rooftops-slide-1', [0.46, 43.62, 0.12, 43.59, -0.35, 43.42, -0.95, 42.95, -1.8, 42.05, -4, 39.5, -6, 37.7, -8, 35.3, -9.5, 33.2, -10.4, 32.2], -1),
+  poly('rooftops-deck', [-0.3, 42.68, 1.62, 42.68, 1.6, 43.86, -0.3, 43.86], { look: 'wd-playdeck', surface: 'wood', depth: 1.3 }),
+  chute('rooftops-slide-1', [-0.2, 43.86, -0.5, 43.82, -0.9, 43.6, -1.42, 43.03, -2.15, 42.02, -4.1, 39.5, -6, 37.7, -8, 35.3, -9.5, 33.2, -10.4, 32.2], -1),
   chute('rooftops-slide-2', [-12.6, 35.2, -12.68, 32.6, -12.5, 30.9, -11.85, 29.4, -10.8, 28.1, -9, 26.4, -7.3, 24.0, -6.4, 22.9], -1),
   chute('rooftops-slide-3', [-4.35, 25.8, -4.28, 23.4, -4.5, 21.7, -5.2, 20.2, -6.3, 19.0, -8, 17.3, -9.5, 15, -10.4, 13.9], 1),
   chute('rooftops-slide-4', [-12.6, 16.8, -12.68, 14.2, -12.5, 12.4, -12.0, 10.6, -11.3, 8.4, -10.7, 6.1, -10, 3.9, -9.1, 2.0, -8.2, 0.8, -7.2, 0.2, -6.4, 0.03], -1),
 
+  // Canopy over the mouth of the slide. Falls from the piano land here. Slip on the deck itself and the slide still has you.
+  poly('rooftops-canopy', [-2.7, 46.2, -0.45, 45.62, -0.42, 45.78, -2.7, 46.37], { look: 'wd-awning', surface: 'fabric', depth: 1.3 }),
+
+  // Far out on both sides, at the top of the quarry slopes. Without these a stubborn climber could walk off the world.
+  poly('rooftops-edge-left', [-60, 39, -34.1, 39, -33.8, 45.5, -33.3, 52, -60, 52], { look: 'quarry', depth: 5, seed: 91 }),
+  poly('rooftops-edge-right', [41.1, 39, 70, 39, 70, 52, 40.3, 52, 40.8, 45.5], { look: 'quarry', depth: 5, seed: 92 }),
+
   // Balcony that ends this stretch and starts the next.
-  poly('rooftops-balcony', [0.93, 45.8, 1.45, 45.56, 4.16, 45.5, 4.16, 46.0, 0.93, 46.0], { look: 'wd-balcony', depth: 2 }),
+  // The upstand gives the hammer something to bite and stops a pot rolling back off onto the slide.
+  poly('rooftops-balcony', [1.0, 45.8, 1.45, 45.56, 4.16, 45.5, 4.16, 46.0, 1.0, 46.0], { look: 'wd-balcony', depth: 2 }),
+  poly('rooftops-balcony-lip', [0.99, 45.95, 1.1, 45.95, 1.09, 46.2, 1.01, 46.2], { look: 'wd-coping', depth: 1.9 }),
 ];
 
 export const section: Section = {
@@ -130,9 +142,8 @@ export const section: Section = {
     decor('hanglantern', 11.75, 37.72, { z: -0.5, opts: { length: 0.2 } }),
     // The slide's tower. You see its foot from the garden long before you meet the top.
     decor('wd-helter', -8.5, 0, { z: -3.4 }),
-    decor('wd-slideleg', -4.9, 0, { z: -1.1, opts: { h: 20.2 } }),
+    decor('wd-slideleg', -4.9, 0, { z: -1.1, opts: { h: 38.4 } }),
     decor('wd-slideleg', -11.4, 0, { z: -1.1, opts: { h: 28.4 } }),
-    decor('wd-slideleg', -4.2, 21.2, { z: -1.1, opts: { h: 17.6 } }),
     decor('wd-strut', -8.5, 36.4, { z: -3.2, opts: { dx: 2.6, dy: 0.7 } }),
     decor('wd-strut', -8.5, 33.0, { z: -3.2, opts: { dx: -1.2, dy: 0.4 } }),
     decor('wd-strut', -8.5, 28.4, { z: -3.2, opts: { dx: -2.4, dy: 0.2 } }),
@@ -140,6 +151,9 @@ export const section: Section = {
     decor('wd-strut', -8.5, 18.6, { z: -3.2, opts: { dx: 2.6, dy: 0.2 } }),
     decor('wd-strut', -8.5, 12.6, { z: -3.2, opts: { dx: -3.7, dy: 0.1 } }),
     decor('wd-strut', -8.5, 7.2, { z: -3.2, opts: { dx: -2.4, dy: 0.1 } }),
+    // Holds up the tin roof across the gap.
+    decor('wd-strut', 4.4, 37.1, { z: -3.0, opts: { dx: -0.3, dy: 1.15, dz: 2.3 } }),
+    decor('wd-strut', 6.7, 36.9, { z: -3.0, opts: { dx: 0.3, dy: 1.15, dz: 2.3 } }),
     decor('wd-footing', 2.3, 34.4, { z: -3.2, seed: 2, opts: { w: 4.1, h: 5 } }),
     decor('wd-footing', 6.0, 31.4, { z: -4.8, seed: 3, opts: { w: 4.6, h: 5 } }),
     decor('wd-footing', 10.9, 30.5, { z: -3.4, seed: 4, opts: { w: 4, h: 4 } }),
@@ -163,8 +177,8 @@ export const section: Section = {
     rest(4.9, 43.42, 0.5),
     at(3.7, 44.2, 0.6),
     rest(2.6, 43.12),
-    rest(1.0, 44.04, 0.4),
-    at(0.45, 45.2, 0.7),
+    rest(1.0, 44.28, 0.4),
+    at(0.5, 45.4, 0.6),
     rest(B[0], B[1]),
   ],
 };

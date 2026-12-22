@@ -26,6 +26,8 @@ export interface HudData {
   room: string;
   /** Why the room ended by itself, if it did. */
   notice?: '' | 'replaced' | 'bad-room';
+  /** False when the browser refuses to store the climb. */
+  kept?: boolean;
 }
 
 /** What the menus can ask the game to do. */
@@ -209,17 +211,18 @@ export class UI {
   }
 
   private buildPause() {
-    const title = h('h1', {}), sub = h('p', { class: 'pause-sub' });
+    const title = h('h1', {}), sub = h('p', { class: 'pause-sub' }), lost = h('p', { class: 'pause-sub' }, 'This browser will not store your climb. If you close the page, it is gone.');
     const go = tag('Resume', () => this.play(go), { look: 'glazed', testid: 'resume' });
     const again = tag('Restart from the bottom', () => this.confirm('Back to the bottom?', `You are ${metres(this.now?.height ?? 0)} up. All of it goes, and there is no way to get it back.`), { look: 'mustard', testid: 'restart' });
     this.add('pause', {
       first: go.el,
       open: () => {
+        lost.hidden = this.now?.kept !== false;
         say(title, `Resting at ${metres(this.now?.height ?? 0)}`);
         say(sub, `Best ${metres(this.now?.best ?? 0)}, ${spell(this.now?.time ?? 0)} so far`);
       },
       el: h('section', { 'aria-label': 'Paused' },
-        h('div', { class: 'column' }, h('div', { class: 'pause-head' }, title, sub),
+        h('div', { class: 'column' }, h('div', { class: 'pause-head' }, title, sub, lost),
           h('nav', { class: 'menu', 'aria-label': 'Pause menu' }, go.el, tag('Settings', () => this.show('settings'), { look: 'cobalt', testid: 'settings' }).el, this.friendsTag(), again.el),
           h('p', { class: 'reminder' }, h('span', { class: 'for-mouse' }, 'Move the mouse to swing the hammer. Esc to rest.'), h('span', { class: 'for-touch' }, 'Drag anywhere to swing the hammer.')))),
     });
@@ -241,13 +244,13 @@ export class UI {
     });
   }
 
-  private readonly ask = { title: h('h1', {}), text: h('p', { class: 'lead' }) };
+  private readonly ask = { title: h('h1', {}), text: h('p', { class: 'lead', id: 'ask' }) };
   private buildConfirm() {
     const keep = tag('Keep my climb', this.back, { look: 'glazed', testid: 'keep' });
     const go = tag('Start again', () => this.startOver(), { look: 'mustard', testid: 'confirm' });
     this.add('confirm', {
       first: keep.el,
-      el: h('section', { role: 'alertdialog', 'aria-label': 'Are you sure?' },
+      el: h('section', { role: 'alertdialog', 'aria-label': 'Are you sure?', 'aria-describedby': 'ask' },
         h('div', { class: 'packet small mustard' }, h('header', { class: 'band' }, this.ask.title), h('div', { class: 'inside' }, this.ask.text, keep.el, go.el))),
     });
   }

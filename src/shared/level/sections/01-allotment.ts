@@ -47,8 +47,8 @@ export const section: Section = {
     // Shed roof, with a very large watering can on it.
     poly('shed-roof', [7.3, 5.12, 11.18, 4.73, 11.23, 4.93, 7.32, 5.32], { look: 'shed-roof', surface: 'wood', depth: 2.2, seed: 23 }),
     poly('can-body', [7.55, 5.24, 9.12, 5.08, 9.03, 6.36, 8.95, 6.52, 7.77, 6.58, 7.67, 6.46], { look: 'can-body', surface: 'metal', depth: 1.4, seed: 24 }),
-    bar('can-spout', 8.95, 5.75, 10.3, 6.98, 0.24, { t2: 0.15, look: 'can-spout', surface: 'metal', depth: 0.22, seed: 25 }),
-    poly('can-rose', [10.12, 7.06, 10.4, 6.76, 10.62, 7.02, 10.3, 7.36], { look: 'can-rose', surface: 'metal', depth: 0.42, seed: 26 }),
+    bar('can-spout', 8.95, 5.75, 9.95, 6.5, 0.24, { t2: 0.15, look: 'can-spout', surface: 'metal', depth: 0.22, seed: 25 }),
+    poly('can-rose', [9.77, 6.58, 10.05, 6.28, 10.27, 6.54, 9.95, 6.88], { look: 'can-rose', surface: 'metal', depth: 0.42, seed: 26 }),
 
     // The hill the terrace sits on, hollowed where the barrow is parked.
     poly('hill-foot', [13.3, -0.5, 31, -0.5, 31, 5.4, 14.85, 5.4, 14.25, 4.2, 14.35, 3.2, 13.5, 2.6], { look: 'rock', depth: 4, seed: 27 }),
@@ -84,14 +84,14 @@ export const section: Section = {
     decor('barrel', 7.05, 0, { z: -1.75, scale: 1.25, seed: 3 }),
     decor('ladder', 11.0, 0, { z: -1.5, rot: 0.2, scale: 1.7 }),
     decor('crate', 11.6, 2.6, { z: -1.7, rot: 0.08, seed: 4 }),
-    decor('ivy', 12.9, 8.7, { z: 0.55, seed: 5, opts: { length: 1.3 } }),
-    decor('ivy', 13.9, 6.2, { z: 1.15, seed: 6, opts: { length: 1.7 } }),
-    decor('roots', 12.9, 6.55, { z: 0.5, seed: 7, scale: 1.1 }),
+    decor('ivy', 12.72, 8.75, { z: -0.6, seed: 5, opts: { length: 1.3 } }),
+    decor('ivy', 13.6, 6.35, { z: -0.95, seed: 6, opts: { length: 1.7 } }),
+    decor('roots', 12.9, 6.6, { z: -0.75, seed: 7, scale: 1.1 }),
     decor('fern', 14.0, 2.72, { z: 0.9, seed: 8, scale: 0.9 }),
     decor('fern', 11.05, 0, { z: 1.25, seed: 9 }),
     decor('mushrooms', 8.7, 0, { z: 0.8, seed: 10, scale: 1.3 }),
     decor('cartwheel', 15.4, 1.5, { z: 2.0, rot: 0.4, seed: 40, scale: 1.3 }),
-    decor('old-door', 16.4, 4.4, { z: 1.95, rot: 0.5, seed: 41 }),
+    decor('old-door', 17.4, 3.0, { z: 2.05, rot: 0.24, seed: 41 }),
     decor('shrub', 14.5, 0, { z: 2.1, seed: 42 }),
     decor('shrub', 15.0, 5.35, { z: 1.8, seed: 43, scale: 0.9 }),
     decor('grass', 13.3, 7.68, { z: -0.9, seed: 11 }),
@@ -113,6 +113,6 @@ export const section: Section = {
   ],
   route: [
     rest(A[0], A[1]), at(2.4, 0.78), rest(4.85, 1.27), at(6.3, 1.7), at(7.2, 2.62), rest(9.85, 1.93),
-    rest(11.6, 3.21), rest(13.21, 4.25), rest(10.3, 5.44), at(10.35, 7.5), rest(8.4, 6.97), at(10.4, 7.85), rest(12.35, 8.08), rest(B[0], B[1]),
+    rest(11.6, 3.21), rest(13.21, 4.25), rest(10.65, 5.42), at(10.1, 7.15), rest(8.4, 6.97), at(10.3, 7.55), rest(12.35, 8.08), rest(B[0], B[1]),
   ],
 };
