@@ -11,7 +11,7 @@
  *
  * Options: --tries N (default 8), --budget S seconds for one call (default 55),
  * --skill new|practised|learned (default new). Results are kept in .artifacts/playtest.json and
- * reused until the leg, the pieces near it or the model changes, so run it again to add
+ * reused until the leg, the pieces near it, the physics or the model changes, so run it again to add
  * tries. BOT_WORKERS sets parallelism.
  */
 import { createHash } from 'node:crypto';
@@ -257,7 +257,7 @@ async function main() {
   const FILE = '.artifacts/playtest.json';
   mkdirSync('.artifacts', { recursive: true });
   const book: Record<string, Outcome[]> = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
-  const salt = JSON.stringify(['holds', skill, FEAR, KNOTS, SEG, HOLD, PATIENCE, FEEL, process.env.PLAYTEST_TAG ?? '']);
+  const salt = JSON.stringify(['holds', skill, FEAR, KNOTS, SEG, HOLD, PATIENCE, FEEL, readFileSync(new URL('../src/shared/sim.ts', import.meta.url), 'utf8'), process.env.PLAYTEST_TAG ?? '']);
 
   interface Leg { name: string; section: number; route: Waypoint[]; pieces: Piece[]; key: string }
   const legs: Leg[] = [];
