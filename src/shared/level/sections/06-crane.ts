@@ -37,6 +37,10 @@ const pieces: Piece[] = [
   bar('crane-sling', 14.12, 65.1, 14.16, 64.12, 0.08, { look: 'tc-chain', surface: 'metal', depth: 0.08 }),
   disc('crane-ring', 14.17, 63.98, 0.17, { look: 'tc-ring', surface: 'metal', depth: 0.07, sides: 12 }),
 
+  // Somebody hung a plank from it. A swing off the hook that comes up short can still land here.
+  // Without it a practised player made this crossing one time in seven, and there is no other way up.
+  box('crane-seat', 13.625, 63.6, 1.25, 0.1, { look: 'plank', depth: 0.8, seed: 19 }),
+
   // The jib. Round its tip and up on top.
   poly('crane-jib-root', [4.6, 68.55, 5.2, 68.3, 9.2, 68.32, 9.2, 69.26, 4.6, 69.36], { look: 'tc-jib', surface: 'metal', depth: 1 }),
   poly('crane-jib-mid', [9.1, 68.32, 13.0, 68.28, 13.0, 69.12, 9.1, 69.26], { look: 'tc-jib', surface: 'metal', depth: 1 }),
@@ -71,6 +75,7 @@ export const section: Section = {
     decor('tc-head', 9.3, 69.2, { z: -2.4 }),
     decor('tc-counterweight', 5.35, 68.4, { z: -1.25 }),
     decor('tc-ropes', 12.4, 67.6, { z: -0.2, opts: { h: 0.75 } }),
+    decor('tc-seatropes', 13.625, 63.65, { z: -0.3 }),
     decor('tc-hoist', 15.95, 66.11, { z: -0.36, opts: { dx: -0.5, dy: 2.5 } }),
     decor('tc-scaffold', 17.1, 58.6, { z: -3.9, seed: 1, opts: { w: 5, h: 14 } }),
     decor('tc-bucket', 14.0, 60.4, { z: -3.6, rot: 0.2, scale: 1.3 }),

@@ -199,6 +199,15 @@ export const looks: LookModule = {
       const x = num(d, 'dx', 0), y = num(d, 'dy', 2);
       return group(k.tube([[0, 0, 0], [x * 0.5, y * 0.5, -0.02], [x, y, 0]], 0.02, 'iron', '#8a8688'), k.tube([[-0.24, -0.1, 0.02], [x * 0.35, y * 0.34, -0.03]], 0.02, 'iron', '#8a8688'), put(k.mesh(new THREE.TorusGeometry(0.1, 0.028, 6, 14), 'iron', '#ffb0a0'), x * 0.36, y * 0.36, -0.02));
     },
+    /** What the plank hangs by: the sling's ring on the right, the low end of the girder on the left. Origin is the middle of its top. */
+    'tc-seatropes'(_d, k) {
+      const g = new THREE.Group();
+      for (const [x, tx, ty] of [[-0.52, 0.2, 1.42], [0.545, 0.545, 0.2]] as const) {
+        g.add(k.tube([[x, -0.12, 0.42], [x + (tx - x) * 0.4, 0.12 + ty * 0.35, 0.16], [tx, ty, 0]], 0.02, 'wood', '#d8c49a'), k.tube([[x, -0.12, -0.3], [x + (tx - x) * 0.4, 0.12 + ty * 0.35, -0.1], [tx, ty, 0]], 0.02, 'wood', '#d8c49a'));
+        g.add(k.tube([[x, -0.12, 0.42], [x, -0.12, -0.3]], 0.022, 'wood', '#d8c49a'));
+      }
+      return g;
+    },
     /** Tube and board scaffold up the wall under the clock. Origin is its bottom left. */
     'tc-scaffold'(d, k) {
       const w = num(d, 'w', 3.4), h = num(d, 'h', 10), g = new THREE.Group(), r = k.rand((d.seed ?? 1) + 8), c = '#7a6a70';

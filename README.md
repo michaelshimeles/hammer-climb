@@ -55,10 +55,9 @@ Each stretch is one file in `src/shared/level/sections`. After an edit, check th
 ```sh
 node tools/climb.ts 3         # the bot climbs stretch 3, one rest to the next, and draws it to .artifacts
 node tools/playtest.ts 3      # guesses how hard it is for a clumsy player
-node tools/climb.ts tape      # records the whole climb again, about 6 minutes
 ```
 
-Then run `node tests/e2e-climb.ts --save` against a fresh build. It fits the recording to your browser, which takes a few minutes the first time and seconds after that.
+Then prove the whole climb on a fresh build with `node tests/e2e-climb.ts --save`. It starts from the last recording, works out new moves where the old ones no longer fit, and saves the result. That takes a few minutes after a change and about 15 seconds when nothing changed. If you added or removed a rest, run `node tools/climb.ts tape` first, which records from scratch in about 6 minutes.
 
 Changing the physics in `src/shared/sim.ts` or `FEEL` in `src/shared/config.ts` means checking all nine stretches again.
 
