@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_VERSION, freeSpot, loadSave, loadSettings, storeSave, storeSettings, type Save } from '../src/client/save.ts';
 import { LEVEL } from '../src/shared/level/index.ts';
+import { box } from '../src/shared/level/shapes.ts';
 import { Sim } from '../src/shared/sim.ts';
 
 const SAVE = 'hammer-climb.save', SETTINGS = 'hammer-climb.settings';
@@ -57,6 +58,14 @@ describe('a save from an older mountain', () => {
     const stuck = Sim.restState((Math.min(...xs) + Math.max(...xs)) / 2, low + 2), out = freeSpot(stuck, LEVEL);
     expect(out.y).toBeLessThanOrEqual(stuck.y + 0.5);
     expect(LEVEL.route.some((w) => w.rest && w.x === out.x && w.y === out.y)).toBe(true);
+  });
+  it('never puts the steel into a wall at the resting place it picks', () => {
+    // A pot buried far above, one rest to go to, and a new wall where the steel would land.
+    const [x, y] = LEVEL.spawn, rest = Sim.restState(x, y), hx = x + Math.cos(rest.h) * rest.r, hy = y + 0.6 + Math.sin(rest.h) * rest.r;
+    const wall = box('wall', hx + 0.2, hy, 0.6, 2), rock = box('rock', 0, 500, 9, 9);
+    const s = freeSpot(Sim.restState(0, 500), { ...LEVEL, route: [], pieces: [...LEVEL.pieces, wall, rock] });
+    expect([s.x, s.y]).toEqual([x, y]);
+    expect(x + Math.cos(s.h) * s.r).toBeLessThan(hx - 0.1);
   });
   it('never touches a state the physics made', () => {
     const sim = new Sim({ pieces: LEVEL.pieces, spawn: LEVEL.spawn, bellId: LEVEL.bellId });

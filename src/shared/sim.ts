@@ -161,8 +161,11 @@ export class Sim {
   }
 
   pose(): Pose {
-    const p = this.pot.getPosition();
-    return { x: p.x, y: p.y, a: this.pot.getAngle(), h: wrapAngle(this.carrier.getAngle()), r: this.slider.getJointTranslation() };
+    const p = this.pot.getPosition(), a = this.pot.getAngle(), head = this.hammer.getPosition();
+    // Measured to the head itself. The joints stretch for a tick in a hard hit, and
+    // their own readings would then put the head inside the wall it is resting on.
+    const dx = head.x - p.x + Math.sin(a) * FEEL.shoulderY, dy = head.y - p.y - Math.cos(a) * FEEL.shoulderY;
+    return { x: p.x, y: p.y, a, h: Math.atan2(dy, dx), r: Math.hypot(dx, dy) };
   }
 
   /** Cursor offset from the shoulder, in metres. */
@@ -185,9 +188,32 @@ export class Sim {
     this.moveCursor(dx, dy);
     this.driveArms();
     this.applyBodyForces();
-    this.world.step(DT, 8, 3);
+    const { x, y } = this.hammer.getPosition(), angle = this.hammer.getAngle();
+    // A heavy body on a light hammer needs this many velocity passes. With 30 or fewer the
+    // hook bounces on the ledge and the climber creeps off it with a still mouse.
+    this.world.step(DT, 60, 3);
+    this.keepHeadOutside(x, y, angle);
     this.tick++;
     this.reportScrape();
+  }
+
+  /**
+   * The arms are strong enough to push the head through an outline when it is pinned at
+   * full swing, and a head inside a solid never comes out. If its centre crossed one this
+   * tick, put it back where it was, moving with the body.
+   */
+  private keepHeadOutside(x: number, y: number, angle: number) {
+    const now = this.hammer.getPosition();
+    if (now.x === x && now.y === y) return;
+    let crossed = false;
+    this.world.rayCast(V2(x, y), V2(now.x, now.y), (f) => {
+      if (f.getBody() !== this.ground) return -1;
+      crossed = true;
+      return 0;
+    });
+    if (!crossed) return;
+    this.hammer.setTransform(V2(x, y), angle);
+    this.hammer.setLinearVelocity(this.pot.getLinearVelocity());
   }
 
   private moveCursor(dx: number, dy: number) {

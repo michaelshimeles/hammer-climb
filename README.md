@@ -2,4 +2,79 @@
 
 # Hammer Climb
 
+You sit in a pot. You have a hammer. There is a mountain.
+
+A browser game in the style of Getting Over It with Bennett Foddy, with friends on the same mountain. The mouse is the only control and there are no checkpoints. The map, character, art, sound and narration are original. "Hammer Climb" is a working title, set in `src/shared/config.ts`.
+
+## Play it
+
+You need Node 24 or newer.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open http://localhost:4310 and press "Start climbing".
+
+- Move the mouse to move the hammer. Hook things, push off things, swing. A trackpad works, and so does a finger, but a mouse is easier.
+- Esc pauses. Mouse sensitivity, volume, subtitles and picture quality are in Settings.
+- The browser saves your position every two seconds and more often during a fall. Reloading in mid-air puts you back in mid-air, still falling.
+
+To play with friends, press "Climb with friends" and send them the link. They pick a name and they are in. Everyone climbs their own climb and nobody can block you. If your connection drops you keep climbing, and the game rejoins by itself.
+
+## Work on it
+
+```sh
+npm run dev      # room server on 4310, game with live reload on http://localhost:4311
+npm run check    # typecheck, unit tests, production build
+```
+
+These run against a real browser. Install it once with `npx playwright install chromium`, start the game with `npm run build && npm start`, then:
+
+```sh
+node tests/e2e-climb.ts                                   # climbs from the garden to the bell with mouse events only
+node tests/e2e-rooms.ts --url http://localhost:4310       # two browsers in one room, one leaves and comes back
+node tests/e2e-progress.ts --url http://localhost:4310    # a fall costs height through a pause, a reload and a crash
+node tests/e2e-ui.ts --url http://localhost:4310          # every screen at four sizes
+```
+
+| Folder | What is in it |
+|---|---|
+| `src/shared` | Physics, the mountain, the message format. The browser, the server and the tools all run this code. |
+| `src/client` | Drawing, sound, menus, saving, input |
+| `server` | One Node process. It serves the built game and passes positions around each room. |
+| `tools` | The climbing bot, a difficulty estimate, performance measurements, screenshots, the narrator |
+| `tests` | Unit tests, and `e2e-*.ts` for the browser |
+
+### Changing the mountain
+
+Each stretch is one file in `src/shared/level/sections`. After an edit, check that it can still be climbed:
+
+```sh
+node tools/climb.ts 3         # the bot climbs stretch 3, one rest to the next, and draws it to .artifacts
+node tools/playtest.ts 3      # guesses how hard it is for a clumsy player
+node tools/climb.ts tape      # records the whole climb again, which e2e-climb needs
+```
+
+Run the last two again after any change to the physics in `src/shared/sim.ts` or to `FEEL` in `src/shared/config.ts`.
+
+## Host it
+
+```sh
+docker build -t hammer-climb .
+docker run -p 4310:4310 hammer-climb
+```
+
+It is one container with no database. Rooms live in memory, so run a single copy. A restart empties the rooms and players rejoin by themselves. Nobody loses height, because each browser keeps its own save.
+
+- `PORT` sets the port. The default is 4310.
+- `PROXY_HOPS` is how many proxies stand in front of the server. The default is 1. The server uses it to tell visitors apart when it limits connections, so set it to 0 if browsers reach the container directly.
+- `/healthz` answers when the server is up.
+
+## Credits
+
+Fonts are Besley, Rammetto One and Mansalva, under the SIL Open Font License. The licences are next to the font files. The narrator is a synthetic voice, and `tools/voice/README.md` says how to make its lines again.
+
 Created in [T3 Code](https://t3.codes).

@@ -3,7 +3,7 @@
  *
  *   node tests/e2e-progress.ts [--url http://localhost:4311]
  *
- * The climb starts from a saved rest at 46 m. Real mouse circles push the pot over the edge. Halfway down the page is
+ * The climb starts from a saved rest at 59 m. Real mouse flicks push the pot over the edge. Halfway down the page is
  * paused, reloaded and killed, and each time the climber must be exactly where it was, still falling. An old tab that
  * was open before the fall must not bring the height back. Exits 1 if anything is off.
  */
@@ -15,12 +15,13 @@ import type { SimState } from '../src/shared/types.ts';
 
 const flag = process.argv.indexOf('--url');
 const url = flag > 0 ? process.argv[flag + 1]! : 'http://localhost:4311';
-const [X, Y] = JOINTS[4]!, BASE = JOINTS[0]![1];
+/** A rest near the top of the organ. There is one ledge 2 m under it, then nothing for 5 m or more. */
+const X = 0.46, Y = 59.68, BASE = JOINTS[0]![1];
 
 type W = Window & { __climb: TestHandle };
 const started = performance.now(), log = (s: string) => console.log(`${((performance.now() - started) / 1000).toFixed(1).padStart(5)} s  ${s}`);
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 640 } });
 // Someone saving a file must not reload the page halfway through.
 await ctx.routeWebSocket((u) => u.pathname !== '/ws', () => {});
 const errors: string[] = [];
@@ -54,15 +55,19 @@ async function play(page: Page, button = 'play') {
   await page.locator(`[data-testid=${button}]:visible`).first().click();
   await page.waitForFunction(() => !document.querySelector('[data-screen]:not([hidden])'), undefined, { timeout: 15_000 });
 }
-/** Swings the mouse in circles until the climber is dropping fast, `below` metres under where it began. */
-async function fall(page: Page, below: number): Promise<SimState> {
-  const from = (await state(page)).y, t0 = performance.now();
-  for (;;) {
-    const s = await state(page);
-    if (s.y < from - below && s.vy < -4) return s;
+/** Flicks the mouse about until the climber is dropping fast, past the ledge 2 m under `from`. The page reloads itself at that moment. */
+async function fallAndReload(page: Page, from: number) {
+  let done = false;
+  page.once('load', () => { done = true; });
+  await page.evaluate((from) => {
+    const { state } = (window as unknown as W).__climb;
+    const watch = setInterval(() => { const s = state(); if (s.y < from - 2.5 && s.vy < -4) { clearInterval(watch); location.reload(); } }, 4);
+  }, from);
+  for (const t0 = performance.now(); !done;) {
     assert(performance.now() - t0 < 45_000, 'the climber never fell');
-    const a = ((performance.now() - t0) / 1000) * 4;
-    await page.mouse.move(320 + Math.cos(a) * 140, 180 + Math.sin(a) * 140);
+    const a = Math.random() * 6.28, d = 60 + Math.random() * 200;
+    await page.mouse.move(320 + Math.cos(a) * d, 320 + Math.sin(a) * d);
+    await page.waitForTimeout(250);
   }
 }
 async function rest(page: Page): Promise<SimState> {
@@ -87,18 +92,18 @@ try {
 
   const old = await open(), page = await open(), top = (await state(page)).y;
   assert.equal(top, Y);
-  assert.match((await page.textContent('[data-testid=play]'))!, /46/);
+  assert.match((await page.textContent('[data-testid=play]'))!, new RegExp(`${Math.floor(Y - BASE)}`));
   await play(page);
   log(`playing from ${height(await state(page))}, mouse ${(await page.evaluate(() => !!document.pointerLockElement)) ? 'held' : 'not held'}`);
 
   // Reload in mid-air.
-  await fall(page, 1.5);
-  await page.reload();
+  await fallAndReload(page, top);
   await ready(page);
   const gone = await left(page), back = await state(page);
   log(`reloaded in mid-air at ${height(gone)}, falling at ${(-gone.vy).toFixed(1)} m/s`);
-  assert(gone.y < top - 1.5 && gone.vy < -3, 'the reload was meant to happen during the fall');
+  assert(gone.y < top - 2.5 && gone.vy < -3, 'the reload was meant to happen during the fall');
   same(back, gone, 'a reload must restore the exact state');
+  const perch = await page.evaluate(() => (JSON.parse(localStorage.getItem('hammer-climb.save')!) as { perch: number }).perch);
   await page.waitForTimeout(500);
   same(await state(page), gone, 'nothing may move behind the title screen');
 
@@ -114,9 +119,7 @@ try {
   const low = await rest(page), stats = await run(page);
   log(`landed at ${height(low)}; the game counts a fall of ${stats.biggestFall.toFixed(2)} m, best stays ${stats.best.toFixed(2)} m`);
   assert(low.y < top - 3, 'the fall must cost height');
-  // Falls are measured from the highest place the hammer held, which can be a little above the starting rest.
-  const lost = stats.biggestFall - (top - low.y);
-  assert(lost > -0.5 && lost < 2.5, 'the whole fall must be counted, reload and all');
+  assert(Math.abs(stats.biggestFall - (perch - (low.y - BASE))) < 0.3, `the whole fall from ${perch.toFixed(2)} m must be counted, reload and all`);
   assert(stats.best >= top - BASE - 0.05);
   assert.match((await page.textContent('.hud-height'))!, new RegExp(`^${Math.floor(low.y - BASE + 0.02)} m`));
 
@@ -125,7 +128,7 @@ try {
   const dying = await state(page), cdp = await ctx.newCDPSession(page), crash = page.waitForEvent('crash');
   void cdp.send('Page.crash').catch(() => {});
   await crash;
-  // The tab from before the fall still believes in 46 m. Closing it must not write that down.
+  // The tab from before the fall still believes in the old height. Closing it must not write that down.
   assert.equal((await state(old)).y, top);
   await old.close({ runBeforeUnload: false });
   const again = await open(), after = await state(again);

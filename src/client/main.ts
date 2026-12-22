@@ -268,7 +268,9 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
-  if (playing && !manual) safely(() => {
+  // Until there is a mountain to see, nobody can aim. Hold the climb and forget the mouse.
+  if (!stage.ready) input.clear();
+  if (playing && !manual && stage.ready) safely(() => {
     acc += dt;
     const n = Math.floor(acc * TICK_HZ + 1e-6);
     acc -= n / TICK_HZ;

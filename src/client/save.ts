@@ -87,13 +87,14 @@ export function freeSpot(s: SimState, level: Level): SimState {
     pts.forEach((a, i) => { const b = pts.at(i - 1)!; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd; });
     return odd;
   });
-  if (solid(s.x, s.y)) {
-    const below = level.route.filter((w) => w.rest && w.y <= s.y + 0.5).reduce((a, w) => (w.y > a[1] ? [w.x, w.y] as const : a), level.spawn);
-    return Sim.restState(below[0], below[1]);
-  }
-  const at = (r: number) => solid(s.x - Math.sin(s.a) * FEEL.shoulderY + Math.cos(s.h) * r, s.y + Math.cos(s.a) * FEEL.shoulderY + Math.sin(s.h) * r);
-  // Only the steel is caught: pull it back to the shoulder and leave the pot where it is.
-  return at(s.r) && !at(FEEL.reachMin) ? { ...s, r: FEEL.reachMin, rv: 0, cx: Math.cos(s.h) * FEEL.reachMin, cy: Math.sin(s.h) * FEEL.reachMin } : s;
+  // Steel caught in a wall is pulled back to the shoulder. The pot stays where it is.
+  const tuck = (c: SimState) => {
+    const at = (r: number) => solid(c.x - Math.sin(c.a) * FEEL.shoulderY + Math.cos(c.h) * r, c.y + Math.cos(c.a) * FEEL.shoulderY + Math.sin(c.h) * r);
+    return at(c.r) && !at(FEEL.reachMin) ? { ...c, r: FEEL.reachMin, rv: 0, cx: Math.cos(c.h) * FEEL.reachMin, cy: Math.sin(c.h) * FEEL.reachMin } : c;
+  };
+  if (!solid(s.x, s.y)) return tuck(s);
+  const below = level.route.filter((w) => w.rest && w.y <= s.y + 0.5).reduce((a, w) => (w.y > a[1] ? [w.x, w.y] as const : a), level.spawn);
+  return tuck(Sim.restState(below[0], below[1]));
 }
 
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
