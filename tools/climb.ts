@@ -117,6 +117,12 @@ async function tape() {
     console.log(`leg ${i} OK ${(settled.length / 120).toFixed(1)}s of play, now at ${end.y.toFixed(1)} m  [${wall().toFixed(0)}s]`);
   }
   if (kept.legs.length < legs.length) process.exitCode = 1;
+  else {
+    const all = new Sim({ pieces: LEVEL.pieces, spawn: LEVEL.spawn, bellId: LEVEL.bellId });
+    let rang = false;
+    for (const [x, y] of history.flat()) { all.step(x * METRES_PER_PIXEL, -y * METRES_PER_PIXEL); rang ||= all.events.some((e) => e.type === 'bell'); }
+    console.log(rang ? 'and it rings the bell' : 'it stops short of the bell, which tests/e2e-climb.ts will ring');
+  }
   console.log(`${kept.legs.length}/${legs.length} legs, ${(history.reduce((n, t) => n + t.length, 0) / 120).toFixed(0)}s of play`);
 }
 

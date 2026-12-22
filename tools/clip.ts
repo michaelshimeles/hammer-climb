@@ -20,6 +20,8 @@ const url = opt('url', 'http://localhost:4310'), secs = Number(opt('secs', '4'))
 const shots = opt('shots', '0,30,60,90').split(',').map(Number);
 const [width, height] = opt('size', '1280x720').split('x').map(Number) as [number, number];
 const tape = (JSON.parse(readFileSync('.artifacts/climb-browser.json', 'utf8')) as Tape[]).flat();
+// A moment after the bell, for the ending.
+tape.push(...Array.from({ length: 360 }, (): [number, number] => [0, 0]));
 const FPS = 30, STEP = 120 / FPS, FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 type W = Window & { __climb: TestHandle; __draw: boolean };
 
