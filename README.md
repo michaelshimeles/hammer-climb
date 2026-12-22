@@ -73,6 +73,20 @@ It is one container with no database. Rooms live in memory, so run a single copy
 - `PORT` sets the port. The default is 4310.
 - `PROXY_HOPS` is how many proxies stand in front of the server. The default is 1. The server uses it to tell visitors apart when it limits connections, so set it to 0 if browsers reach the container directly.
 - `/healthz` answers when the server is up.
+- `SITE_DOMAIN` is a build argument, for example `--build-arg SITE_DOMAIN=example.com`. Shared links need it to show their picture.
+
+### Railway
+
+The live game is https://hammer-climb-production.up.railway.app. To deploy what is in your folder:
+
+```sh
+npx @railway/cli link       # once, and pick hammer-climb
+npx @railway/cli up
+```
+
+`PROXY_HOPS` is 2 there, because Railway adds its own address after the visitor's. With 1, everyone behind the same Railway proxy shares one connection limit. Railway fills in the domain for shared links by itself.
+
+The health check and region are in `.railway/railway.ts`, and a deploy does not read that file. After changing it, run `npm install --no-save railway`, then `npx @railway/cli config plan` and `npx @railway/cli config apply`.
 
 ## Credits
 
